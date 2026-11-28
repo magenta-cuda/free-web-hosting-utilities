@@ -9,13 +9,43 @@ if (!array_key_exists('file', $_GET) || !array_key_exists('contents', $_GET)) {
 $file = $_GET['file'];
 $contents = $_GET['contents'];
 $file = __DIR__ . '/' . $file;
-$result = file_put_contents($file, $contents);
+if (array_key_exists('fwrite', $_GET)) {
+    # put_contents from WP_Filesystem_Direct
+    function put_contents( $file, $contents, $mode = false ) {
+      $fp = @fopen( $file, 'wb' );
+
+      if ( ! $fp ) {
+        return false;
+      }
+
+      mbstring_binary_safe_encoding();
+
+      $data_length = strlen( $contents );
+
+      $bytes_written = fwrite( $fp, $contents );
+
+      reset_mbstring_encoding();
+
+      fclose( $fp );
+
+      if ( $data_length !== $bytes_written ) {
+        return false;
+      }
+
+      chmod( $file, $mode );
+
+      return true;
+    }
+    $result = put_contents($file, $contents, 0644);
+} else {
+    $result = file_put_contents($file, $contents);
+}
 ?>
 <html>
 <body>
 <pre>
 <?php
-echo "file_put_contents('{$file}', '{$contents}') = ";
+echo (array_key_exists('fwrite', $_GET) ? '$wp_filesystem->put_contents(' : 'file_put_contents(') . "'{$file}', '{$contents}') = ";
 print_r($result);
 echo "\n";
 echo "file_get_contents('{$file}') = ";
