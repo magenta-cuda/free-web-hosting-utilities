@@ -11,12 +11,20 @@ echo "ini_get('error_log') = ";
 print_r($ini_err_log);
 echo "\n";
 if (array_key_exists('set', $_GET)) {
+    require_once(__DIR__ . '/../wp-load.php');
+    if (!current_user_can('upload_files')) {
+        die('You are not allowed to set the error_log configuration option. You must be logged in as an administrator to run this tool.');
+    }
     $err_log = __DIR__ . '/php-err.log';
+    echo "Trying to set the 'error_log' configuration option to '{$err_log}'.\n";
     ini_set('error_log', $err_log);
     $ini_err_log = ini_get('error_log');
     echo "ini_get('error_log') = ";
     print_r($ini_err_log);
     echo "\n";
+    if ($ini_err_log !== $err_log) {
+        echo "ini_set('error_log', '{$err_log}') failed.\n";
+    }
 }
 echo "file_exists('{$ini_err_log}') = ";
 $err_log_exists = file_exists($ini_err_log);
