@@ -8,7 +8,7 @@ if (!array_key_exists('clr_err_log', $_GET) && (!array_key_exists('file', $_GET)
 }
 if (array_key_exists('clr_err_log', $_GET)) {
     $file = 'err-log.php';
-    $contents = '<?php die("Illegal access"); ?>';
+    $contents = '<?php die("Illegal access"); ?>' . "\n";
 } else {
     $file = $_GET['file'];
     $contents = $_GET['contents'];
@@ -50,7 +50,8 @@ if (array_key_exists('fwrite', $_GET)) {
 <body>
 <pre>
 <?php
-echo (array_key_exists('fwrite', $_GET) ? '$wp_filesystem->put_contents(' : 'file_put_contents(') . "'{$file}', '{$contents}') = ";
+echo (array_key_exists('fwrite', $_GET) ? '$wp_filesystem->put_contents(' : 'file_put_contents(') . "'{$file}', '"
+    . htmlspecialchars($contents) ."') = ";
 print_r($result);
 echo "\n";
 echo "file_get_contents('{$file}') = ";
