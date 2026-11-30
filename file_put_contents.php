@@ -3,11 +3,16 @@ require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
     die('You are not allowed to create files. You must be logged in as an administrator to run this tool.');
 }
-if (!array_key_exists('file', $_GET) || !array_key_exists('contents', $_GET)) {
+if (!array_key_exists('clr_err_log', $_GET) && (!array_key_exists('file', $_GET) || !array_key_exists('contents', $_GET))) {
     die('You must specify the "file" and "contents".');
 }
-$file = $_GET['file'];
-$contents = $_GET['contents'];
+if (array_key_exists('clr_err_log', $_GET)) {
+    $file = 'err-log.php';
+    $contents = '<?php die("Illegal access"); ?>';
+} else {
+    $file = $_GET['file'];
+    $contents = $_GET['contents'];
+}
 $file = __DIR__ . '/' . $file;
 if (array_key_exists('fwrite', $_GET)) {
     # put_contents from WP_Filesystem_Direct
@@ -49,7 +54,7 @@ echo (array_key_exists('fwrite', $_GET) ? '$wp_filesystem->put_contents(' : 'fil
 print_r($result);
 echo "\n";
 echo "file_get_contents('{$file}') = ";
-print_r(file_get_contents($file));
+echo htmlspecialchars(file_get_contents($file));
 echo "\n";
 ?>
 </pre>

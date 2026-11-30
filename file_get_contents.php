@@ -14,7 +14,7 @@ $file = __DIR__ . '/' . $file;
 <pre>
 <?php
 echo "file_get_contents('{$file}') =\n";
-print_r(file_get_contents($file));
+echo htmlspecialchars(file_get_contents($file));
 echo "\n";
 ?>
 </pre>
