@@ -1,5 +1,13 @@
 #!/usr/bin/env php
 <?php
+
+# This will edit, upload and run the file 'mc-cmd.php'.
+# This includes (or loads) the files: 'mc-cmd.php', 'wp-eval-conf.php' and 'curl.cmd' which must be found in the same directory.
+
+# $editor = 'geany';
+# $editor = 'vim';
+$editor = 'nano';
+
 $host = '';
 $dir = '/wp-content/';
 $ftp_host = '';
@@ -9,6 +17,7 @@ $ftp_dir = '/wp-content/';
 $user_agent = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
 
 include './wp-eval-conf.php';
+
 if ($argc >= 4) {
     $host = $argv[1];
     $user = $argv[2];
@@ -23,19 +32,33 @@ if ($argc >= 4) {
         }
     }
 }
+
 while (true) {
-  	system('geany mc-cmd.php');
-	  $cmd = './phpstan.phar analyze --level=9 mc-cmd.php';
-	  echo "\$ {$cmd}\n";
-	  system($cmd, $ret);
-	  if (!$ret) {
-		    break;
-	  }
-	  echo "Ignore errors and continue? ";
-	  if (is_string($ans = fgets(STDIN)) && strtolower(substr(trim($ans), 0, 1))  === 'y') {
-		    break;
-	  }
+    $cmd = "{$editor} mc-cmd.php";
+    echo "\$ {$cmd}\n";
+    passthru($cmd, $ret);
+    $cmd = 'php -l mc-cmd.php';
+    echo "\$ {$cmd}\n";
+    system($cmd, $ret);
+    if (!$ret) {
+        break;
+    }
+    echo "'{$cmd}' failed, Run phpstan for a more detailed error report? (y or n) > ";
+    if (is_string($ans = fgets(STDIN)) && strtolower(substr(trim($ans), 0, 1))  === 'n') {
+        continue;
+    }
+    $cmd = './phpstan.phar analyze --level=9 mc-cmd.php';
+    echo "\$ {$cmd}\n";
+    system($cmd, $ret);
+    if (!$ret) {
+        break;
+    }
+    echo "Ignore errors and continue? No will open {$editor} again. (y or n) > ";
+    if (is_string($ans = fgets(STDIN)) && strtolower(substr(trim($ans), 0, 1))  === 'y') {
+        break;
+    }
 }
+
 if ($ftp_host === '') {
     if (substr_compare($host, 'https://', 0) === 0) {
         $ftp_host = substr($host, 8);
@@ -52,7 +75,7 @@ if (!ftp_login($conn, $user, $pass)) {
 ftp_pasv($conn, true);
 echo 'ftp_pwd(): ' . ftp_pwd($conn) . "\n";
 print_r(ftp_nlist($conn, '/'));
-print_r(ftp_nlist($conn, '/htdocs'));
+# print_r(ftp_nlist($conn, '/htdocs'));
 $remote = $ftp_dir . 'mc-cmd.php';
 echo "ftp_delete(, '{$remote}') = ";
 print_r(ftp_delete($conn, $remote));
@@ -65,12 +88,13 @@ if (ftp_put($conn, $remote, $path, FTP_ASCII) === false) {
 }
 print_r(ftp_nlist($conn, $ftp_dir));
 ftp_close($conn);
-if ($host === 'http://m-cuda.dx.am') {
-}
+
 $url = "{$host}{$dir}mc-cmd.php";
 $curl_ret = false;
 if (function_exists('curl_init')) {
     $curl = curl_init($url);
+    # Currently, the following will always fail since 'mc-cmd.php' verifies that the user has admin access.
+    # However, it can work if you edit 'mc-cmd.php' and remove the logged in verification.
     curl_setopt($curl, CURLOPT_USERAGENT, $user_agent);
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
     if (($buffer = curl_exec($curl)) !== false) {
@@ -84,10 +108,13 @@ if (function_exists('curl_init')) {
 }
 $using_curl_cmd_from_file = false;
 while (true) {
+    # See 'fix-curl-cmd.php' for instructions on how to build 'curl.cmd'.
     if (file_exists($file = __DIR__ . '/curl.cmd')) {
         $cmd = file_get_contents($file);
         $using_curl_cmd_from_file = true;
     } else {
+        # Currently, the following will always fail since 'mc-cmd.php' verifies that the user has admin access, i.e., cookies are required.
+        # However, it can work if you edit 'mc-cmd.php' and remove the logged in verification.
         $accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';    /* */
         $accept_language = 'en-US,en;q=0.5';
         $accept_encoding = 'gzip, deflate, br, zstd';
@@ -104,7 +131,7 @@ while (true) {
         die();
     }
     if ($using_curl_cmd_from_file) {
-        echo "curl() using '{$file}' failed. File '{$file}' may be stale. Update and try again? (y or n) >";
+        echo "curl() using '{$file}' failed. The cookies in file '{$file}' may be stale. Update and try again? (y or n) >";
         if (fgets(STDIN)[0] !== 'y') {
             break;
         }
@@ -112,5 +139,9 @@ while (true) {
         break;
     }
 }
+
+# if curl fails then run mc-cmd.php using firefox.
+# For idealogical reasons I refuse to use chrome or its derivatves but of course this will work with chrome or its descendants.
 echo 'curl(\'' . substr($cmd, 0, 64) . "...') failed, redirecting to firefox.\n";
+
 system("firefox {$url}?html=1");
