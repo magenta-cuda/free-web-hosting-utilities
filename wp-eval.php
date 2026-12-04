@@ -74,19 +74,20 @@ if (!ftp_login($conn, $user, $pass)) {
 }
 ftp_pasv($conn, true);
 echo 'ftp_pwd(): ' . ftp_pwd($conn) . "\n";
-print_r(ftp_nlist($conn, '/'));
-# print_r(ftp_nlist($conn, '/htdocs'));
+print_r($list = ftp_nlist($conn, $ftp_dir));
+if ($list === false || !in_array("{$ftp_dir}plugins", $list)) {
+    die("\$ftp_dir = '{$ftp_dir}' either does not exists or is the wrong directory as it does not contain a 'plugins' entry.");
+}
 $remote = $ftp_dir . 'mc-cmd.php';
 echo "ftp_delete(, '{$remote}') = ";
 print_r(ftp_delete($conn, $remote));
 echo "\n";
-print_r(ftp_nlist($conn, $ftp_dir));
 $path = __DIR__ . '/mc-cmd.php';
 echo "ftp: \"{$path}\" -> \"{$remote}\"\n";
 if (ftp_put($conn, $remote, $path, FTP_ASCII) === false) {
     die("ftp_put(, {$remote}, {$path},) failed.");
 }
-print_r(ftp_nlist($conn, $ftp_dir));
+# print_r(ftp_nlist($conn, $ftp_dir));
 ftp_close($conn);
 
 $url = "{$host}{$dir}mc-cmd.php";
