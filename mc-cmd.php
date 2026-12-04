@@ -9,12 +9,16 @@ if (array_key_exists('html', $_GET)) {
 }
 echo "mc-cmd loaded.\n\n";
 ####################################################################################################
-# Enter you PHP code here:
-# print_r(explode(',', ini_get('disable_functions')));
-# print_r(get_option('active_plugins'));
-# You can execute SQL commands:
-global $wpdb;
-print_r($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
+try {
+    # Enter you PHP code here:
+    # print_r(explode(',', ini_get('disable_functions')));
+    # print_r(get_option('active_plugins'));
+    # You can execute SQL commands:
+    global $wpdb;
+    print_r($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
+} catch (Exception $e) {
+    echo 'Caught exception: ', $e->getMessage(), "\n";
+}
 ####################################################################################################
 if (array_key_exists('html', $_GET)) {
     echo '</pre></body></html>';
