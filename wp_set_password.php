@@ -2,11 +2,13 @@
 if (!array_key_exists('user', $_GET) || !array_key_exists('pass', $_GET) || !array_key_exists('secret', $_GET)) {
     die("parameters 'user', 'pass' and 'secret' are required.");
 }
-# minimal security: user must know the secret.
-$secret = 'hello';
-if ($_GET['secret'] !== $secret) {
+
+# Minimal security: user must know the secret. You can use "php -r 'echo md5("hello", false);'" to compute $secret.
+$secret = '5d41402abc4b2a76b9719d911017c592';
+if (md5($_GET['secret']) !== $secret) {
     die("'{$_GET['secret']}' is an incorrect secret.");
 }
+
 require_once(__DIR__ . '/../wp-load.php');
 global $wpdb;
 $user = $_GET['user'];
