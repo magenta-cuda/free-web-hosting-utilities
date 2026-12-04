@@ -3,10 +3,15 @@
 
 # This will edit, upload and run the file 'mc-cmd.php'.
 # This includes (or loads) the files: 'mc-cmd.php', 'wp-eval-conf.php' and 'curl.cmd' which must be found in the same directory.
+# Since 'php -l' is not very specific wp-eval.php will optionally run 'phpstan.phar analyse'. Answer 'n' if have not installed
+# phpstan or prefer to skip this time consuming step. This script assumes phpstan is installed in the same directory. Adjust
+# $phpstan if this is not the case.
 
 # $editor = 'geany';
 # $editor = 'vim';
 $editor = 'nano';
+
+$phpstan = './phpstan.phar';
 
 $host = '';
 $dir = '/wp-content/';
@@ -47,7 +52,7 @@ while (true) {
     if (is_string($ans = fgets(STDIN)) && strtolower(substr(trim($ans), 0, 1))  === 'n') {
         continue;
     }
-    $cmd = './phpstan.phar analyze --level=9 mc-cmd.php';
+    $cmd = "{$phpstan} analyze --level=8 mc-cmd.php";
     echo "\$ {$cmd}\n";
     system($cmd, $ret);
     if (!$ret) {
@@ -59,6 +64,7 @@ while (true) {
     }
 }
 
+echo "Starting FTP session to upload 'mc-cmd.php...\n";
 if ($ftp_host === '') {
     if (substr_compare($host, 'https://', 0) === 0) {
         $ftp_host = substr($host, 8);
@@ -74,7 +80,8 @@ if (!ftp_login($conn, $user, $pass)) {
 }
 ftp_pasv($conn, true);
 echo 'ftp_pwd(): ' . ftp_pwd($conn) . "\n";
-print_r($list = ftp_nlist($conn, $ftp_dir));
+$list = ftp_nlist($conn, $ftp_dir);
+# print_r($list);
 if ($list === false || !in_array("{$ftp_dir}plugins", $list)) {
     die("\$ftp_dir = '{$ftp_dir}' either does not exists or is the wrong directory as it does not contain a 'plugins' entry.");
 }
@@ -123,7 +130,7 @@ while (true) {
                    . " -H 'User-Agent: {$user_agent}' -H 'Accept: {$accept}' -H 'Accept-Language: {$accept_language}'"
                    . " -H 'Accept-Encoding: {$accept_encoding}' -H 'Upgrade-Insecure-Requests: 1'";
     }
-    echo "{$cmd}\n";
+    # echo "{$cmd}\n";
     ob_start();
     passthru($cmd, $curl_ret);
     $buffer = ob_get_clean();
