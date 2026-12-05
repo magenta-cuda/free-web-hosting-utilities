@@ -53,31 +53,30 @@ if (!($conn = ftp_connect($host))) {
 if (!ftp_login($conn, $user, $pass)) {
     die('ftp_login() failed.');
 }
+print_r(ftp_raw($conn, 'STAT'));
+print_r(ftp_set_option($conn, FTP_USEPASVADDRESS, false));
 ftp_pasv($conn, true);
 
-function do_cmd(FTP\Connection $conn, string $cmd) : bool {
+function do_cmd(FTP\Connection $conn, string $cmd) : mixed {
     echo "${cmd}\n";
     if (strpos($cmd, 'NLST') === 0) {
-        print_r(ftp_nlist($conn, substr($cmd, 5)));
+        print_r($result = ftp_nlist($conn, substr($cmd, 5)));
     } else if (strpos($cmd, 'MLSD') === 0) {
-        print_r(ftp_mlsd($conn, substr($cmd, 5)));
+        print_r($result = ftp_mlsd($conn, substr($cmd, 5)));
     } else if (strpos($cmd, 'PWD') === 0) {
-        print_r(ftp_pwd($conn));
+        print_r($result = ftp_pwd($conn));
     } else if (strpos($cmd, 'LIST') === 0) {
-        print_r(ftp_nlist($conn, substr($cmd, 5)));
+        print_r($result = ftp_nlist($conn, substr($cmd, 5)));
     } else if (strpos($cmd, 'MKD') === 0) {
-        print_r(ftp_mkdir($conn, substr($cmd, 4)));
+        print_r($result = ftp_mkdir($conn, substr($cmd, 4)));
     } else {
-        print_r(ftp_raw($conn, $cmd));
+        print_r($result = ftp_raw($conn, $cmd));
     }
     echo "\n";
-    return true;
+    return $result;
 }
 
 if (isset($cmd)) {
-    print_r(ftp_set_option($conn, FTP_USEPASVADDRESS, false));
-    print_r(ftp_pasv($conn, true));
-    print_r(ftp_raw($conn, 'STAT'));
     do_cmd($conn, $cmd);
 }
 
@@ -88,7 +87,8 @@ function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, ar
     foreach ($files as $file) {
         echo "\nftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . "\"\n";
         if (ftp_put($conn, $remote_dir . $file, $local_dir . $file, FTP_ASCII) === false) {
-            die('ftp_put() failed.');
+            echo "ftp_put() failed.\n";
+            return false;
         }
     }
     return true;
