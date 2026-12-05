@@ -3,8 +3,8 @@
 $host = $argv[1];
 $user = $argv[2];
 $pass = $argv[3];
-if ($argc < 6) {
-    die("    {$argv[0]} host user pass 'raw' command\n"
+if ($argc < 6 || ($argc === 6 && $argv[4] !== 'raw')) {
+    die("    {$argv[0]} host user pass raw 'command'\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n");
 }
@@ -18,6 +18,9 @@ if ($argv[4] === 'raw') {
         $local_dir = getcwd() . '/' . $local_dir;
     }
     $remote_dir = $argv[5];
+    if (substr($remote_dir, -1) !== '/') {
+        $remote_dir .= '/';
+    }
 }
 if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
     $content = file_get_contents("{$local_dir}{$argv[6]}");
@@ -54,9 +57,12 @@ if (isset($cmd)) {
         print_r(ftp_pwd($conn));
     } else if (strpos($cmd, 'LIST') === 0) {
         print_r(ftp_nlist($conn, substr($cmd, 5)));
+    } else if (strpos($cmd, 'MKD') === 0) {
+        print_r(ftp_mkdir($conn, substr($cmd, 4)));
     } else {
         print_r(ftp_raw($conn, $cmd));
     }
+    echo "\n";
     ftp_close($conn);
     die();
 }
