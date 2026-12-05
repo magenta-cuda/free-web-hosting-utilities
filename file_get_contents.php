@@ -1,4 +1,10 @@
 <?php
+# This script can be used to test if the your web host allows you to read files using file_get_contents().
+# But, its most useful feature is to read the psuedo error log file 'err-log.php'. See the README.md.
+#
+#        https://your.web.site/wp-content/file_get_contents.php?err_log=1
+#
+
 require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
     die('You are not allowed to access files. You must be logged in as an administrator to run this tool.');

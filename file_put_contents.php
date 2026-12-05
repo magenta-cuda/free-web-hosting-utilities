@@ -1,4 +1,10 @@
 <?php
+# This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
+# But, its most useful feature is to reset the psuedo error log file 'err-log.php'. See the README.md.
+#
+#        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
+#
+
 require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
     die('You are not allowed to create files. You must be logged in as an administrator to run this tool.');
