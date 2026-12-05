@@ -4,13 +4,15 @@ $host = $argv[1];
 $user = $argv[2];
 $pass = $argv[3];
 if ($argc < 6) {
-    die(1);
+    die("    {$argv[0]} host user pass 'raw' command\n"
+        . "    {$argv[0]} host user pass local_dir remote_dir file\n"
+        . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n");
 }
 if ($argv[4] === 'raw') {
     $cmd = $argv[5];
 } else {
     $local_dir = $argv[4];
-    if ($local_dir === './') {
+    if ($local_dir === '.' || $local_dir === './') {
         $local_dir = getcwd() . '/';
     } else if ($local_dir[0] !== '/') {
         $local_dir = getcwd() . '/' . $local_dir;
@@ -18,22 +20,25 @@ if ($argv[4] === 'raw') {
     $remote_dir = $argv[5];
 }
 if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
-    $content = file_get_contents("${local_dir}$argv[6]");
+    $content = file_get_contents("{$local_dir}{$argv[6]}");
     if (!is_string($content)) {
-        die(2);
+        die("file_get_contents('{$local_dir}{$argv[6]}') failed.");
     }
     $target = "ftp://{$user}:{$pass}@{$host}" . ($remote_dir[0] === '/' ? '' : '/') . "{$remote_dir}{$argv[6]}";
-    echo "${target}\n";
+    echo "Trying file_put_contents('{$target}', ...)\n";
     flush();
+    # This will probably fail on most hosts as file_put_contents() uses FTP active mode requiring the host to accept incoming connections.
     if (file_put_contents($target, $content) !== false) {
+        # Success, so we are done.
         die();
     }
+    echo "file_put_contents('{$target}', ...) failed, Retry with FTP\n";
 }
 if (!($conn = ftp_connect($host))) {
-    die(4);
+    die('ftp_connect() failed.');
 }
 if (!ftp_login($conn, $user, $pass)) {
-    die(5);
+    die('ftp_login() failed.');
 }
 ftp_pasv($conn, true);
 if (isset($cmd)) {
@@ -57,9 +62,9 @@ if (isset($cmd)) {
 }
 if (isset($local_dir) && isset($remote_dir) && $argc >= 7) {
     for ($i = 6; $i < $argc; $i++) {
-        echo "\n\"" . $local_dir . $argv[$i] . '" -> "' . $remote_dir . $argv[$i] . "\"\n";
+        echo "\nftp_put(): \"" . $local_dir . $argv[$i] . '" -> "' . $remote_dir . $argv[$i] . "\"\n";
         if (ftp_put($conn, $remote_dir . $argv[$i], $local_dir . $argv[$i], FTP_ASCII) === false) {
-            die(6);
+            die('ftp_put() failed.');
         }
     }
 }
