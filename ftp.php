@@ -3,14 +3,14 @@
 $host = $argv[1];
 $user = $argv[2];
 $pass = $argv[3];
-if ($argc < 6 || ($argc === 6 && $argv[4] !== 'raw')) {
+if ($argc < 6 || ($argc === 6 && ($argv[4] !== 'raw') && $argv[4] !== 'include')) {
     die(  "    {$argv[0]} host user pass raw 'command'\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n"
         . "    {$argv[0]} host user pass include file\n");
 }
 if ($argv[1] === '.' && $argv[2] === '.' && $argv[3] === '.') {
-    include __DIR__ . '/ftp-conf.php';
+    require_once __DIR__ . '/ftp-conf.php';
 }
 if ($argv[4] === 'include') {
     $include = $argv[5];
@@ -99,7 +99,7 @@ if (isset($local_dir) && isset($remote_dir) && $argc >= 7) {
 }
 
 if (isset($include)) {
-    include __DIR__ . "/{$include}";
+    require_once __DIR__ . "/{$include}";
 }
 
 ftp_close($conn);
