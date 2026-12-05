@@ -44,10 +44,8 @@ if (!ftp_login($conn, $user, $pass)) {
     die('ftp_login() failed.');
 }
 ftp_pasv($conn, true);
-if (isset($cmd)) {
-    print_r(ftp_set_option($conn, FTP_USEPASVADDRESS, false));
-    print_r(ftp_pasv($conn, true));
-    print_r(ftp_raw($conn, 'STAT'));
+
+function do_cmd(FTP\Connection $conn, string $cmd) : bool {
     echo "${cmd}\n";
     if (strpos($cmd, 'NLST') === 0) {
         print_r(ftp_nlist($conn, substr($cmd, 5)));
@@ -63,15 +61,33 @@ if (isset($cmd)) {
         print_r(ftp_raw($conn, $cmd));
     }
     echo "\n";
-    ftp_close($conn);
-    die();
+    return true;
 }
-if (isset($local_dir) && isset($remote_dir) && $argc >= 7) {
-    for ($i = 6; $i < $argc; $i++) {
-        echo "\nftp_put(): \"" . $local_dir . $argv[$i] . '" -> "' . $remote_dir . $argv[$i] . "\"\n";
-        if (ftp_put($conn, $remote_dir . $argv[$i], $local_dir . $argv[$i], FTP_ASCII) === false) {
+
+if (isset($cmd)) {
+    print_r(ftp_set_option($conn, FTP_USEPASVADDRESS, false));
+    print_r(ftp_pasv($conn, true));
+    print_r(ftp_raw($conn, 'STAT'));
+    do_cmd($conn, $cmd);
+}
+
+/**
+ * @param array<int, string> $files
+ */
+function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, array $files) : bool {
+    foreach ($files as $file) {
+        echo "\nftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . "\"\n";
+        if (ftp_put($conn, $remote_dir . $file, $local_dir . $file, FTP_ASCII) === false) {
             die('ftp_put() failed.');
         }
     }
+    return true;
 }
+
+if (isset($local_dir) && isset($remote_dir) && $argc >= 7) {
+    do_mput($conn, $local_dir, $remote_dir, array_slice($argv, 6));
+}
+
 ftp_close($conn);
+die();
+
