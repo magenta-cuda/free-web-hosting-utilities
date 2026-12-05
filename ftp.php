@@ -9,6 +9,9 @@ if ($argc < 6 || ($argc === 6 && $argv[4] !== 'raw')) {
         . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n"
         . "    {$argv[0]} host user pass include file\n");
 }
+if ($argv[1] === '.' && $argv[2] === '.' && $argv[3] === '.') {
+    include __DIR__ . '/ftp-conf.php';
+}
 if ($argv[4] === 'include') {
     $include = $argv[5];
 } else if ($argv[4] === 'raw') {
