@@ -4,11 +4,14 @@ $host = $argv[1];
 $user = $argv[2];
 $pass = $argv[3];
 if ($argc < 6 || ($argc === 6 && $argv[4] !== 'raw')) {
-    die("    {$argv[0]} host user pass raw 'command'\n"
+    die(  "    {$argv[0]} host user pass raw 'command'\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file\n"
-        . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n");
+        . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n"
+        . "    {$argv[0]} host user pass include file\n");
 }
-if ($argv[4] === 'raw') {
+if ($argv[4] === 'include') {
+    $include = $argv[5];
+} else if ($argv[4] === 'raw') {
     $cmd = $argv[5];
 } else {
     $local_dir = $argv[4];
@@ -22,6 +25,8 @@ if ($argv[4] === 'raw') {
         $remote_dir .= '/';
     }
 }
+
+/*
 if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
     $content = file_get_contents("{$local_dir}{$argv[6]}");
     if (!is_string($content)) {
@@ -37,6 +42,8 @@ if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
     }
     echo "file_put_contents('{$target}', ...) failed, Retry with FTP\n";
 }
+*/
+
 if (!($conn = ftp_connect($host))) {
     die('ftp_connect() failed.');
 }
@@ -86,6 +93,10 @@ function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, ar
 
 if (isset($local_dir) && isset($remote_dir) && $argc >= 7) {
     do_mput($conn, $local_dir, $remote_dir, array_slice($argv, 6));
+}
+
+if (isset($include)) {
+    include __DIR__ . "/{$include}";
 }
 
 ftp_close($conn);
