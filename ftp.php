@@ -17,7 +17,7 @@ if ($argv[1] === '-' && $argv[2] === '-' && $argv[3] === '-') {
 if ($argv[4] === 'include') {
     $include = $argv[5];
 } else if ($argv[4] === 'raw') {
-    $cmd = $argv[5];
+    $cmd = strtoupper($argv[5]);
 } else {
     if ($argv[4] !== '-') {
         $local_dir = $argv[4];
@@ -99,8 +99,8 @@ if (isset($cmd)) {
  */
 function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, array $files) : bool {
     $cmd = 'STOR';
-    if (in_array($files[0], ['DELE'])) {
-        $cmd = $files[0];
+    if (in_array(strtoupper($files[0]), ['DELE'])) {
+        $cmd = strtoupper($files[0]);
         array_shift($files);
     }
     foreach ($files as $file) {
