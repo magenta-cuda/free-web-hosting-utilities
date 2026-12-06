@@ -9,7 +9,7 @@ if ($argc < 6 || ($argc === 6 && ($argv[4] !== 'raw') && $argv[4] !== 'include')
         . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n"
         . "    {$argv[0]} host user pass include file\n");
 }
-if ($argv[1] === '.' && $argv[2] === '.' && $argv[3] === '.') {
+if ($argv[1] === '-' && $argv[2] === '-' && $argv[3] === '-') {
     require_once __DIR__ . '/ftp-conf.php';
 }
 if ($argv[4] === 'include') {
@@ -17,15 +17,19 @@ if ($argv[4] === 'include') {
 } else if ($argv[4] === 'raw') {
     $cmd = $argv[5];
 } else {
-    $local_dir = $argv[4];
-    if ($local_dir === '.' || $local_dir === './') {
-        $local_dir = getcwd() . '/';
-    } else if ($local_dir[0] !== '/') {
-        $local_dir = getcwd() . '/' . $local_dir;
+    if ($argv[4] !== '-') {
+        $local_dir = $argv[4];
+        if ($local_dir === '.' || $local_dir === './') {
+            $local_dir = getcwd() . '/';
+        } else if ($local_dir[0] !== '/') {
+            $local_dir = getcwd() . '/' . $local_dir;
+        }
     }
-    $remote_dir = $argv[5];
-    if (substr($remote_dir, -1) !== '/') {
-        $remote_dir .= '/';
+    if ($argv[5] !== '-') {
+        $remote_dir = $argv[5];
+        if (substr($remote_dir, -1) !== '/') {
+            $remote_dir .= '/';
+        }
     }
 }
 
@@ -48,25 +52,29 @@ if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
 */
 
 if (!($conn = ftp_connect($host))) {
-    die('ftp_connect() failed.');
+    die("ftp_connect('{$host}') failed.\n");
 }
 if (!ftp_login($conn, $user, $pass)) {
-    die('ftp_login() failed.');
+    die("ftp_login(..., '{$user}', ...) failed.\n");
 }
+echo 'ftp_raw($conn, "STAT") = ';
 print_r(ftp_raw($conn, 'STAT'));
+echo "\n";
+echo 'ftp_set_option($conn, FTP_USEPASVADDRESS, false) = ';
 print_r(ftp_set_option($conn, FTP_USEPASVADDRESS, false));
+echo "\n";
 ftp_pasv($conn, true);
 
-function do_cmd(FTP\Connection $conn, string $cmd) : mixed {
+function do_cmd(FTP\Connection $conn, string $cmd, string $remote_dir) : mixed {
     echo "${cmd}\n";
     if (strpos($cmd, 'NLST') === 0) {
-        print_r($result = ftp_nlist($conn, substr($cmd, 5)));
+        print_r($result = ftp_nlist($conn, strlen($cmd) > 5 ? substr($cmd, 5) : $remote_dir));
     } else if (strpos($cmd, 'MLSD') === 0) {
-        print_r($result = ftp_mlsd($conn, substr($cmd, 5)));
+        print_r($result = ftp_mlsd($conn, strlen($cmd) > 5 ? substr($cmd, 5) : $remote_dir));
     } else if (strpos($cmd, 'PWD') === 0) {
         print_r($result = ftp_pwd($conn));
     } else if (strpos($cmd, 'LIST') === 0) {
-        print_r($result = ftp_nlist($conn, substr($cmd, 5)));
+        print_r($result = ftp_nlist($conn, strlen($cmd) > 5 ? substr($cmd, 5) : $remote_dir));
     } else if (strpos($cmd, 'MKD') === 0) {
         print_r($result = ftp_mkdir($conn, substr($cmd, 4)));
     } else {
@@ -77,7 +85,7 @@ function do_cmd(FTP\Connection $conn, string $cmd) : mixed {
 }
 
 if (isset($cmd)) {
-    do_cmd($conn, $cmd);
+    do_cmd($conn, $cmd, $remote_dir);
 }
 
 /**
