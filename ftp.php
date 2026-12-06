@@ -7,6 +7,8 @@ if ($argc < 6 || ($argc === 6 && ($argv[4] !== 'raw') && $argv[4] !== 'include')
     die(  "    {$argv[0]} host user pass raw 'command'\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file\n"
         . "    {$argv[0]} host user pass local_dir remote_dir file0 file1 ...\n"
+        . "    {$argv[0]} host user pass local_dir remote_dir DELE file0 file1 ...\n"
+        . "    {$argv[0]} - - - - - file0 file1 ...\n"
         . "    {$argv[0]} host user pass include file\n");
 }
 if ($argv[1] === '-' && $argv[2] === '-' && $argv[3] === '-') {
@@ -79,6 +81,8 @@ function do_cmd(FTP\Connection $conn, string $cmd, string $remote_dir) : mixed {
         print_r($result = ftp_nlist($conn, strlen($cmd) > 5 ? substr($cmd, 5) : $remote_dir));
     } else if (strpos($cmd, 'MKD') === 0) {
         print_r($result = ftp_mkdir($conn, substr($cmd, 4)));
+    } else if (strpos($cmd, 'RMD') === 0) {
+        print_r($result = ftp_rmdir($conn, substr($cmd, 4)));
     } else {
         print_r($result = ftp_raw($conn, $cmd));
     }
@@ -94,13 +98,27 @@ if (isset($cmd)) {
  * @param array<int, string> $files
  */
 function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, array $files) : bool {
+    $cmd = 'STOR';
+    if (in_array($files[0], ['DELE'])) {
+        $cmd = $files[0];
+        array_shift($files);
+    }
     foreach ($files as $file) {
-        echo "ftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . '"';
-        if (ftp_put($conn, $remote_dir . $file, $local_dir . $file, FTP_ASCII) === false) {
-            echo " failed.\n";
-            return false;
+        if ($cmd === 'STOR') {
+            echo "ftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . '"';
+            if (ftp_put($conn, $remote_dir . $file, $local_dir . $file, FTP_ASCII) === false) {
+                echo " failed.\n";
+                return false;
+            }
+            echo " done.\n";
+        } else if ($cmd === 'DELE') {
+            echo "ftp_delete(): '{$remote_dir }{$file}'";
+            if (ftp_delete($conn, "{$remote_dir}{$file}") === false) {
+                echo " failed.\n";
+                return false;
+            }
+            echo " done.\n";
         }
-        echo " done.\n";
     }
     return true;
 }
