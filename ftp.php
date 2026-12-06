@@ -51,9 +51,11 @@ if (isset($local_dir) && isset($remote_dir) && $argc === 7) {
 }
 */
 
+echo "ftp_connect('{$host}') ...\n";
 if (!($conn = ftp_connect($host))) {
     die("ftp_connect('{$host}') failed.\n");
 }
+echo "ftp_login(..., '{$user}', ...) ...\n";
 if (!ftp_login($conn, $user, $pass)) {
     die("ftp_login(..., '{$user}', ...) failed.\n");
 }
