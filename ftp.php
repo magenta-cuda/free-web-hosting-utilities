@@ -95,11 +95,12 @@ if (isset($cmd)) {
  */
 function do_mput(FTP\Connection $conn, string $local_dir, string $remote_dir, array $files) : bool {
     foreach ($files as $file) {
-        echo "\nftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . "\"\n";
+        echo "ftp_put(): \"" . $local_dir . $file . '" -> "' . $remote_dir . $file . '"';
         if (ftp_put($conn, $remote_dir . $file, $local_dir . $file, FTP_ASCII) === false) {
-            echo "ftp_put() failed.\n";
+            echo " failed.\n";
             return false;
         }
+        echo " done.\n";
     }
     return true;
 }
