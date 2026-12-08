@@ -1,11 +1,28 @@
 #!/usr/bin/env php
 <?php
 
-# This will edit, upload and run the file 'mc-cmd.php'.
+# This will edit, lint, upload and run the file 'mc-cmd.php'.
 # This includes (or loads) the files: 'mc-cmd.php', 'wp-eval-conf.php' and 'curl.cmd' which must be found in the same directory.
+#
+#    mc-cmd.php       - contains a template that you can fill with the PHP code that you want to run on the HTTP server.
+#    wp-eval-conf.php - contains the FTP credentials.
+#    curl.cmd         - contains the curl command to run mc-cmd.php on the HTTP server. See fix-curl-cmd.php
+#
 # Since 'php -l' is not very specific wp-eval.php will optionally run 'phpstan.phar analyse'. Answer 'n' if have not installed
 # phpstan or prefer to skip this time consuming step. This script assumes phpstan is installed in the same directory. Adjust
 # $phpstan if this is not the case.
+#
+# Since, it would be dangerous for anybody to be able to execute mc-cmd.php. mc-cmd.php checks that the user is logged in with
+# administrative privileges. This means curl commands must send the HTTP cookies for the current WordPress session.
+# Firefox can give you the curl command for a web page on your site. fix-curl-cmd.php can patch this curl command to load
+# mc-cmd.php instead. See fix-curl-cmd.php.
+#
+# In practice wp-eval.php turns out to be less than ideal. Both FTP and curl runs slowly on "Free Web Hosting Area" servers.
+# Further, there is the hassle of providing the credentials for FTP and the cookies for curl. I wrote wp-eval-cli.php and
+# wp-eval-srv.php which uses only HTTP in the browser as a replacement that is faster and avoids the hassle of providing
+# FTP credentials and HTTP cookies. It is not as capable because curl can send its output directly into a file, e.g. the PHP
+# code could return a serialized PHP object or a serialized PHP array which you can unserialize back into a PHP object or PHP
+# array.
 
 # $editor = 'geany';
 # $editor = 'vim';
