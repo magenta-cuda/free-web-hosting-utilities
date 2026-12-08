@@ -164,8 +164,12 @@ while (true) {
     $buffer = ob_get_clean();
     if ($curl_ret === 0 && (!isset($output) && strpos($buffer, 'mc-cmd loaded') !== false)
             || (isset($output) && strpos(file_get_contents($output), 'mc-cmd loaded') !== false)) {
-        echo $buffer;
-        die();
+        if (!isset($output)) {
+            echo $buffer;
+        } else {
+            file_put_contents($output, str_replace("mc-cmd loaded.\n\n", '', file_get_contents($output)));
+        }
+        die("\ndone\n");
     }
     if ($using_curl_cmd_from_file) {
         echo "curl() using '{$file}' failed. The cookies in file '{$file}' may be stale. Update and try again? (y or n) >";
