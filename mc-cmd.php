@@ -15,7 +15,9 @@ try {
     # print_r(get_option('active_plugins'));
     # You can execute SQL commands:
     global $wpdb;
-    print_r($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
+    # print_r($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
+    # You can return a serialized representation of a PHP entity. See output option of wp-eval.php.
+    echo serialize($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
 } catch (Exception $e) {
     echo 'Caught exception: ', $e->getMessage(), "\n";
 }

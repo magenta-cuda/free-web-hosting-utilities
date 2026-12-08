@@ -1,6 +1,9 @@
 #!/usr/bin/env php
 <?php
-
+#
+# wp-eval.php
+# wp-eval.php - - - output=curl.out
+#
 # This will edit, lint, upload and run the file 'mc-cmd.php'.
 # This includes (or loads) the files: 'mc-cmd.php', 'wp-eval-conf.php' and 'curl.cmd' which must be found in the same directory.
 #
@@ -22,7 +25,7 @@
 # wp-eval-srv.php which uses only HTTP in the browser as a replacement that is faster and avoids the hassle of providing
 # FTP credentials and HTTP cookies. It is not as capable because curl can send its output directly into a file, e.g. the PHP
 # code could return a serialized PHP object or a serialized PHP array which you can unserialize back into a PHP object or PHP
-# array.
+# array (using the 'output=curl.out' option).
 
 # $editor = 'geany';
 # $editor = 'vim';
@@ -41,14 +44,15 @@ $user_agent = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/
 include './wp-eval-conf.php';
 
 if ($argc >= 4) {
-    $host = $argv[1];
-    $user = $argv[2];
-    $pass = $argv[3];
+    $host = $argv[1] !== '-' ? $argv[1] : $host;
+    $user = $argv[2] !== '-' ? $argv[2] : $user;
+    $pass = $argv[3] !== '-' ? $argv[3] : $pass;
     if ($argc >= 5) {
-        for ($i = 5; $i < $argc; $i++) {
+        for ($i = 4; $i < $argc; $i++) {
             if (($j = strpos($argv[$i], '=')) !== false) {
                 $var = substr($argv[$i], 0, $j);
                 $val = substr($argv[$i], $j + 1);
+                echo "{$var} = {$val}\n";
                 $$var = $val;
             }
         }
@@ -147,11 +151,19 @@ while (true) {
                    . " -H 'User-Agent: {$user_agent}' -H 'Accept: {$accept}' -H 'Accept-Language: {$accept_language}'"
                    . " -H 'Accept-Encoding: {$accept_encoding}' -H 'Upgrade-Insecure-Requests: 1'";
     }
+    if (is_string($output)) {
+        if ($output[0] !== '/') {
+            $output = __DIR__ . "/{$output}";
+        }
+        $cmd = str_replace('--compressed', "--compressed --output {$output}", $cmd);
+        echo "curl output redirected to'{$output}\n";
+    }
     # echo "{$cmd}\n";
     ob_start();
     passthru($cmd, $curl_ret);
     $buffer = ob_get_clean();
-    if ($curl_ret === 0 && strpos($buffer, 'mc-cmd loaded') !== false) {
+    if ($curl_ret === 0 && (!isset($output) && strpos($buffer, 'mc-cmd loaded') !== false)
+            || (isset($output) && strpos(file_get_contents($output), 'mc-cmd loaded') !== false)) {
         echo $buffer;
         die();
     }
