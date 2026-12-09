@@ -22,34 +22,47 @@ if (!current_user_can('upload_files')) {
 Edit the file 'mc-cmd.php' then Upload and Run it.
 <form action="/wp-content/wp-eval-cli.php" method="post" enctype="multipart/form-data">
     <input type="file" name="mc-cmd.php">
-    <button type="submit">Upload and Run</button>
+    <button type="submit">Upload New Script from Local Disk to the Server</button>
 </form>
 <?php
+$the_script = __DIR__ . "/mc-cmd.php";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-# echo "upload request =\n";
-# print_r($_FILES);
-# echo "\n";
-$uploaded = __DIR__ . '/uploaded.php';
-rename($_FILES['mc-cmd_php']['tmp_name'], $uploaded);
-$buffer = file_get_contents($uploaded);
-$from = strpos($buffer, "####\n") + 5;
-$to = strpos($buffer, "\n####", $from) + 1;
-echo '<pre>';
-echo "The PHP code is:\n#############################################################################\n\n";
-echo substr($buffer, $from, $to - $from);
-echo "\nThe result is:\n#############################################################################\n";
-ob_start();
-include $uploaded;
-$buffer = ob_get_clean();;
-echo $buffer;
-echo "\n#############################################################################\n\n";
-echo '</pre>';
-$base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
+    if (isset($_FILES['mc-cmd_php'])) {
+        error_log("print_r($_FILES) = \n" . print_r($_FILES, true) . "\n");
+        rename($_FILES['mc-cmd_php']['tmp_name'], $the_script);
+    } else if (isset($_POST['mc-cmd'])) {
+        error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
+        file_put_contents($the_script, str_replace(['\\\'', '\"', '\\\n'], ['\'', '"', '\n'], $_POST['mc-cmd']));
+    }
+}
+if (file_exists($the_script)) {
 ?>
-<a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
-This is useful when the result is a serialized PHP entity. Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
-<br />
-<a href="<?php echo WP_CONTENT_URL; ?>/wp-eval-cli.php"><button>Back to wp-eval-cli.php</button></a>
+    <form action="/wp-content/wp-eval-cli.php" method="post" enctype="application/x-www-form-urlencoded">
+        <textarea name="mc-cmd" cols=120 rows=24><?php echo file_get_contents(__DIR__ . "/mc-cmd.php"); ?></textarea>
+        <br />
+        <button type="submit">Upload Edits to the Server and Run the Script on the Server</button>
+    </form>
+<?php
+    $buffer = file_get_contents($the_script);
+    $from = strpos($buffer, "####\n") + 5;
+    $to = strpos($buffer, "\n####", $from) + 1;
+    echo '<pre>';
+    echo "The PHP code is:\n#############################################################################\n\n";
+    echo substr($buffer, $from, $to - $from);
+    echo "\nThe result is:\n#############################################################################\n";
+    ob_start();
+    include $the_script;
+    $buffer = ob_get_clean();;
+    echo $buffer;
+    echo "\n#############################################################################\n\n";
+    echo '</pre>';
+    $base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
+?>
+    <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
+    This is useful when the result is a serialized PHP entity.
+    Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+    <br />
+    <a href="<?php echo WP_CONTENT_URL; ?>/wp-eval-cli.php"><button>Back to wp-eval-cli.php</button></a>
 <?php
 }
 ?>
