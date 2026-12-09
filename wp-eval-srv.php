@@ -17,7 +17,16 @@ $to = strpos($buffer, "\n####", $from) + 1;
 echo "The PHP code is:\n#############################################################################\n\n";
 echo substr($buffer, $from, $to - $from);
 echo "\nThe result is:\n#############################################################################\n";
+ob_start();
 include $uploaded;
+$buffer = ob_get_clean();;
+echo $buffer;
 echo "\n#############################################################################\n\n";
+$base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
 ?>
-</pre></body></html>
+</pre>
+<a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
+This is useful when the result is a serialized PHP entity. Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+<br />
+<a href="<?php echo WP_CONTENT_URL; ?>/wp-eval-cli.php"><button>Back to wp-eval-cli.php</button></a>
+</body></html>
