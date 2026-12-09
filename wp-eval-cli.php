@@ -11,6 +11,11 @@
 #
 # The file mc-cmd.php is the same as in wp-eval.php. Edit this file and use this web page to
 # upload and run this file.
+
+require_once(__DIR__ . '/../wp-load.php');
+if (!current_user_can('upload_files')) {
+    die('You are not allowed to upload files. You must be logged in as an administrator to run this tool.');
+}
 ?>
 <html>
 <body>
