@@ -21,8 +21,7 @@ if (!current_user_can('upload_files')) {
 <body>
 Edit the file 'mc-cmd.php' then Upload and Run it.
 <form action="/wp-content/wp-eval-cli.php" method="post" enctype="multipart/form-data">
-    <input type="file" name="mc-cmd.php">
-    <button type="submit">Upload New Script from Local Disk to the Server</button>
+    <div><input type="file" name="mc-cmd.php"><button type="submit">Upload New Script from your Local Disk to the Server and Run It</button></div>
 </form>
 <?php
 $the_script = __DIR__ . "/mc-cmd.php";
@@ -32,15 +31,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         rename($_FILES['mc-cmd_php']['tmp_name'], $the_script);
     } else if (isset($_POST['mc-cmd'])) {
         error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
-        file_put_contents($the_script, str_replace(['\\\'', '\"', '\\\n'], ['\'', '"', '\n'], $_POST['mc-cmd']));
+        # file_put_contents($the_script, $_POST['mc-cmd']);
+        file_put_contents($the_script, str_replace(['\\\'', '\"', "\r\n", '\\\\'], ['\'', '"', "\n", '\\'], $_POST['mc-cmd']));
     }
 }
 if (file_exists($the_script)) {
 ?>
     <form action="/wp-content/wp-eval-cli.php" method="post" enctype="application/x-www-form-urlencoded">
         <textarea name="mc-cmd" cols=120 rows=24><?php echo file_get_contents(__DIR__ . "/mc-cmd.php"); ?></textarea>
-        <br />
-        <button type="submit">Upload Edits to the Server and Run the Script on the Server</button>
+        <div style="padding:8px 0px 0px 0px;"><button type="submit">Upload your Edits to the Server and Run the Script on the Server</button></div>
     </form>
 <?php
     $buffer = file_get_contents($the_script);
