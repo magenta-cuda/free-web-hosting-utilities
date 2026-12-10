@@ -7,14 +7,13 @@ if (!current_user_can('update_core')) {
 if (array_key_exists('html', $_GET)) {
     echo '<html><body><pre>';
 }
-echo "mc-cmd loaded.\n\n";
 try {
+    global $wpdb;
+####################################################################################################
     # Enter you PHP code here:
     # print_r(explode(',', ini_get('disable_functions')));
     # print_r(get_option('active_plugins'));
     # You can execute SQL commands:
-    global $wpdb;
-####################################################################################################
     print_r($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));
     # You can return a serialized representation of a PHP entity. See output option of wp-eval.php.
     # echo serialize($wpdb->get_results("SELECT * FROM {$wpdb->options} WHERE option_name  = 'active_plugins'"));

@@ -40,29 +40,25 @@ if (file_exists($the_script)) {
     $buffer = substr($buffer, $from, $to - $from);
 }
 ?>
+<div>Enter WordPress PHP code in the box below:</div>
 <form action="/wp-content/wp-eval-cli2.php" method="post" enctype="application/x-www-form-urlencoded">
-    <textarea name="mc-cmd" cols=120 rows=24><?php echo $buffer; ?></textarea>
+    <textarea name="mc-cmd" cols=120 rows=8><?php echo $buffer; ?></textarea>
     <div style="padding:8px 0px 0px 0px;"><button type="submit">Upload and Run</button></div>
 </form>
 <?php
 if (file_exists($the_script)) {
-    echo '<pre>';
-    echo "The PHP code is:\n#############################################################################\n\n";
-    echo $buffer;
-    echo "\nThe result is:\n#############################################################################\n";
     ob_start();
     include $the_script;
     $buffer = ob_get_clean();;
-    echo $buffer;
-    echo "\n#############################################################################\n\n";
-    echo '</pre>';
     $base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
 ?>
-    <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
-    This is useful when the result is a serialized PHP entity.
-    Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
-    <br />
-    <a href="<?php echo WP_CONTENT_URL; ?>/wp-eval-cli.php"><button>Back to wp-eval-cli.php</button></a>
+    <div>The result is:</div>
+    <textarea name="mc-cmd" cols=120 rows=24 readonly><?php echo $buffer; ?></textarea>
+    <div style="padding: 10px 0px 0px 0px;">
+        <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
+        This is useful when the result is a serialized PHP entity.
+        Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+    </div>
 <?php
 }
 ?>
