@@ -57,6 +57,7 @@ if (file_exists($the_script)) {
     $buffer = ob_get_clean();;
     $buffer = str_replace("mc-cmd loaded.\n\n", '', $buffer);
     $base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
+    $base64_the_script = base64_encode(file_get_contents($the_script));
 ?>
     <div>The result is:</div>
     <textarea name="mc-cmd" cols=120 rows=24 readonly><?php echo $buffer; ?></textarea>
@@ -64,6 +65,10 @@ if (file_exists($the_script)) {
         <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
         This is useful when the result is a serialized PHP entity.
         Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+    </div>
+    <div style="padding:10px 0px 0px 0px;">
+        <a href="data:text;base64,<?php echo $base64_the_script; ?>" download="mc-cmd.php"><button>Download Current Script</button></a>
+        After edits the script on the server will be different from the script on your local disk. You can download the script on the server.
     </div>
 <?php
 }
