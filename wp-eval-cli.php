@@ -20,7 +20,7 @@ if (!current_user_can('upload_files')) {
 <html>
 <body>
 Edit the file 'mc-cmd.php' then Upload and Run it.
-<form action="/wp-content/wp-eval-cli.php" method="post" enctype="multipart/form-data">
+<form action="/wp-content/wp-eval-cli.php" method="post" enctype="multipart/form-data" style="padding: 10px 0px 0px 0px;">
     <div><input type="file" name="mc-cmd.php"><button type="submit">Upload New Script from your Local Disk to the Server and Run It</button></div>
 </form>
 <?php
@@ -42,26 +42,29 @@ if (file_exists($the_script)) {
         <div style="padding:8px 0px 0px 0px;"><button type="submit">Upload your Edits to the Server and Run the Script on the Server</button></div>
     </form>
 <?php
+/*
     $buffer = file_get_contents($the_script);
     $from = strpos($buffer, "####\n") + 5;
     $to = strpos($buffer, "\n####", $from) + 1;
     echo '<pre>';
     echo "The PHP code is:\n#############################################################################\n\n";
     echo substr($buffer, $from, $to - $from);
-    echo "\nThe result is:\n#############################################################################\n";
+    echo "\n#############################################################################\n\n";
+    echo '</pre>';
+*/
     ob_start();
     include $the_script;
     $buffer = ob_get_clean();;
-    echo $buffer;
-    echo "\n#############################################################################\n\n";
-    echo '</pre>';
+    $buffer = str_replace("mc-cmd loaded.\n\n", '', $buffer);
     $base64 = base64_encode(str_replace("mc-cmd loaded.\n\n", '', $buffer));
 ?>
-    <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
-    This is useful when the result is a serialized PHP entity.
-    Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
-    <br />
-    <a href="<?php echo WP_CONTENT_URL; ?>/wp-eval-cli.php"><button>Back to wp-eval-cli.php</button></a>
+    <div>The result is:</div>
+    <textarea name="mc-cmd" cols=120 rows=24 readonly><?php echo $buffer; ?></textarea>
+    <div style="padding:10px 0px 0px 0px;">
+        <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
+        This is useful when the result is a serialized PHP entity.
+        Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+    </div>
 <?php
 }
 ?>
