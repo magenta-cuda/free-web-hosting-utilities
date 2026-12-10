@@ -28,6 +28,9 @@ $the_script = __DIR__ . "/mc-cmd.php";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_FILES['mc-cmd_php'])) {
         error_log("print_r($_FILES) = \n" . print_r($_FILES, true) . "\n");
+        if (strpos(file_get_contents($_FILES['mc-cmd_php']['tmp_name']), "!current_user_can('update_core')") === false) {
+            die('You are trying to upload a PHP file that is apparently missing the security preamble, this is not allowed.');
+        }
         rename($_FILES['mc-cmd_php']['tmp_name'], $the_script);
     } else if (isset($_POST['mc-cmd'])) {
         error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
