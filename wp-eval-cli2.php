@@ -9,7 +9,9 @@
 #
 #     https:your-web-host/wp-content/wp-eval-cli2.php
 #
-# This script loads the file mc-cmd2.php which musts exists in the same directory.
+# This script loads the template file mc-cmd2.php which musts exists in the same directory.
+# This script can call linter.php to lint the PHP code using phpstan or 'php -l'. The URL of
+# linter.php is specified by $lint_url which is hardcoded below and may need adjusting.
 
 require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
@@ -46,9 +48,12 @@ if (file_exists($the_script)) {
 <form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
     <textarea name="mc-cmd" cols=120 rows=8><?php echo $buffer; ?></textarea>
     <div style="padding:8px 0px 0px 0px;">
-        <button id="mc-submit" type="submit"></button>
-        <button onclick="document.getElementById('mc-form').action='<?php echo $lint_url; ?>';document.getElementById('mc-submit').click();">
-            Lint
+        <button id="mc-submit" type="submit" style="display: none;"></button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo "{$lint_url}&stan=1"; ?>';document.getElementById('mc-submit').click();">
+            Lint using phpstan
+        </button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo "{$lint_url}&php=1"; ?>';document.getElementById('mc-submit').click();">
+            Lint using php -l
         </button>
         <button onclick="document.getElementById('mc-form').action='<?php echo $my_url; ?>';document.getElementById('mc-submit').click();">
             Upload and Run
