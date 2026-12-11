@@ -18,6 +18,8 @@ if (!current_user_can('upload_files')) {
 ?>
 <html><body>
 <?php
+$my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
+$lint_url = 'http://localhost:8888/?return_url=' . $my_url;
 $template = __DIR__ . "/mc-cmd2.php";
 $the_script = __DIR__ . "/mc-cmd-xxx.php";
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-cmd'])) {
@@ -41,9 +43,17 @@ if (file_exists($the_script)) {
 }
 ?>
 <div>Enter WordPress PHP code in the box below:</div>
-<form action="/wp-content/wp-eval-cli2.php" method="post" enctype="application/x-www-form-urlencoded">
+<form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
     <textarea name="mc-cmd" cols=120 rows=8><?php echo $buffer; ?></textarea>
-    <div style="padding:8px 0px 0px 0px;"><button type="submit">Upload and Run</button></div>
+    <div style="padding:8px 0px 0px 0px;">
+        <button id="mc-submit" type="submit"></button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo $lint_url; ?>';document.getElementById('mc-submit').click();">
+            Lint
+        </button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo $my_url; ?>';document.getElementById('mc-submit').click();">
+            Upload and Run
+        </button>
+    </div>
 </form>
 <?php
 if (file_exists($the_script)) {

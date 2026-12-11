@@ -2,8 +2,27 @@
 if (!isset($_GET['return_url'])) {
     die();
 }
+
+# is_ssl() is from wp-includes/load.php
+
+function is_ssl() {
+  if ( isset( $_SERVER['HTTPS'] ) ) {
+    if ( 'on' === strtolower( $_SERVER['HTTPS'] ) ) {
+      return true;
+    }
+
+    if ( '1' === (string) $_SERVER['HTTPS'] ) {
+      return true;
+    }
+  } elseif ( isset( $_SERVER['SERVER_PORT'] ) && ( '443' === (string) $_SERVER['SERVER_PORT'] ) ) {
+    return true;
+  }
+
+  return false;
+}
+
 $return_url = $_GET['return_url'];
-$my_url = $_SERVER['HTTP_ORIGIN'] . $_SERVER['REQUEST_URI'];
+$my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . ':' . $_SERVER['SERVER_PORT'] . $_SERVER['REQUEST_URI'];
 $the_script = __DIR__ . '/lint_in.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-cmd'])) {
     error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
