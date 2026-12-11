@@ -18,6 +18,8 @@ Of course, FWHA does not support remote shells. One of my favorite debugging too
 
 After working with wp-eval-cli.php and wp-eval-srv.php for a while I realized that the client and server could be combined into one php file and it is not neccessary to upload a file but to simply inject the PHP code you want to run into an existing template file. **wp-eval-cli2.php** is the implementation of these ideas. wp-eval-cli2.php is much easier to use than the earlier implementations. However, the downside is since the PHP code is entered directly into a textarea and not into a file it is no longer possible to run phpstan before uploading the PHP code. For an error prone coder like me that is a significant disadvantage.
 
+The solution to running phpstan on the PHP code in a textarea is to wrap phpstan inside a HTTP server **linter.php**. linter.php can accept the PHP code from wp-eval-cli2.php as POST data, save that data to a file, run phpstan on that file and return the cleaned PHP code to wp-eval-cli2.php as POST data.
+
 ### No phpinfo()
 
 FWHA has disabled the very informative function **phpinfo()**. Fortunately, it has spared the function **ini_get_all()**. **get-xxx.php(**) calls **ini_get_all()**, **get_defined_functions()** and **get_declared_classes()**. It is a somewhat poor substitute for phpinfo(). Among the disabled_functions returned by ini_get_all() are phpinfo() and error_log(). Just because a function is listed as defined does not mean it will work as expected, e.g., ini_set('error_log', ...) is ignored. I think the PHP binary of FWHA is not the standard binary but a customized binary with customizations to restrict what you are allowed to do.
