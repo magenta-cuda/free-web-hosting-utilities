@@ -24,10 +24,17 @@ $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERV
 $lint_url = 'http://localhost:8888/?return_url=' . $my_url;
 $template = __DIR__ . "/mc-cmd2.php";
 $the_script = __DIR__ . "/mc-cmd-xxx.php";
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-cmd'])) {
-    error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
-    # file_put_contents($the_script, $_POST['mc-cmd']);
-    $the_code = str_replace(['\\\'', '\"', "\r\n", '\\\\'], ['\'', '"', "\n", '\\'], $_POST['mc-cmd']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['mc-cmd']) || isset($_FILES['mc-cmd_php']))) {
+    if (isset($_POST['mc-cmd'])) {
+        $the_code = str_replace(['\\\'', '\"', "\r\n", '\\\\'], ['\'', '"', "\n", '\\'], $_POST['mc-cmd']);
+    } else if (isset($_FILES['mc-cmd_php'])) {
+        if (strlen($_FILES['mc-cmd_php']['tmp_name']) > 0) {
+            $the_code = file_get_contents($_FILES['mc-cmd_php']['tmp_name']);
+            unlink($_FILES['mc-cmd_php']['tmp_name']);
+        } else {
+            echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: No file selected</div>';
+        }
+    }
     if ($the_code[strlen($the_code) - 1] !== "\n") {
         $the_code .= "\n";
     }
@@ -60,6 +67,9 @@ if (file_exists($the_script)) {
             Upload and Run
         </button>
     </div>
+</form>
+<form action="/wp-content/wp-eval-cli2.php" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+    <div><input type="file" name="mc-cmd.php"><button type="submit">Browse to and Load Input from File on your Local Disk</button></div>
 </form>
 <?php
 if (file_exists($the_script)) {
