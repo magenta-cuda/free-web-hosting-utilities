@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['mc-cmd']) || isset($
 $buffer = '';
 if (file_exists($the_script)) {
     $buffer = file_get_contents($the_script);
+    $base64_the_wrapped_script = base64_encode($buffer);
     $from = strpos($buffer, "####\n") + 5;
     $to = strpos($buffer, "\n####", $from) + 1;
     $buffer = substr($buffer, $from, $to - $from);
@@ -86,8 +87,12 @@ if (file_exists($the_script)) {
         Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
     </div>
     <div style="padding:10px 0px 0px 0px;">
-        <a href="data:text;base64,<?php echo $base64_the_script; ?>" download="mc-cmd.php"><button>Download Current Script</button></a>
-        Save the script to a local file on your disk.
+        <a href="data:text;base64,<?php echo $base64_the_script; ?>" download="mc-cmd.php"><button>Download the PHP code</button></a>
+        Save the PHP code to a local file on your disk.
+    </div>
+    <div style="padding:10px 0px 0px 0px;">
+        <a href="data:text;base64,<?php echo $base64_the_wrapped_script; ?>" download="mc-wrapped-cmd.php"><button>Download executable code</button></a>
+        The PHP code is not directly executable. It needs to be embedded in a wrapper. The wrapper loads WordPress and verifies the user is logged in.
     </div>
 <?php
 }
