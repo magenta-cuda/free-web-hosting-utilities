@@ -42,6 +42,7 @@ if (file_exists($the_script)) {
     $from = strpos($buffer, "####\n") + 5;
     $to = strpos($buffer, "\n####", $from) + 1;
     $buffer = substr($buffer, $from, $to - $from);
+    $base64_the_script = base64_encode($buffer);
 }
 ?>
 <div>Enter WordPress PHP code in the box below:</div>
@@ -73,6 +74,10 @@ if (file_exists($the_script)) {
         <a href="data:text;base64,<?php echo $base64; ?>" download="wp-eval.out"><button>Download Result</button></a>
         This is useful when the result is a serialized PHP entity.
         Then <code>&lt;?php $entity = unserialize(file_get_contents('wp-eval.out')); ?&gt;</code>
+    </div>
+    <div style="padding:10px 0px 0px 0px;">
+        <a href="data:text;base64,<?php echo $base64_the_script; ?>" download="mc-cmd.php"><button>Download Current Script</button></a>
+        Save the script to a local file on your disk.
     </div>
 <?php
 }
