@@ -27,11 +27,18 @@ Edit the file 'mc-cmd.php' then Upload and Run it.
 $the_script = __DIR__ . "/mc-cmd.php";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_FILES['mc-cmd_php'])) {
-        # error_log("print_r($_FILES) = \n" . print_r($_FILES, true) . "\n");
-        if (strpos(file_get_contents($_FILES['mc-cmd_php']['tmp_name']), "!current_user_can('update_core')") === false) {
-            die('You are trying to upload a PHP file that is apparently missing the security preamble, this is not allowed.');
+        unlink($the_script);
+        if (strlen($_FILES['mc-cmd_php']['tmp_name']) === 0) {
+            echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: No file selected</div>';
+        } else if (strpos(file_get_contents($_FILES['mc-cmd_php']['tmp_name']), "!current_user_can('update_core')") === false) {
+            echo <<< EOD
+<div style="color:red;font-size:24px;font-weight:bold;">
+    ERROR:You are trying to upload a PHP file that is apparently missing the security preamble, this is not allowed.
+</div>
+EOD;
+        } else {
+            rename($_FILES['mc-cmd_php']['tmp_name'], $the_script);
         }
-        rename($_FILES['mc-cmd_php']['tmp_name'], $the_script);
     } else if (isset($_POST['mc-cmd'])) {
         # error_log("\$_POST['mc-cmd'] = \n" . $_POST['mc-cmd'] . "\n");
         # file_put_contents($the_script, $_POST['mc-cmd']);
