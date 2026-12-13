@@ -8,7 +8,20 @@ if (!current_user_can('upload_files')) {
     die('You are not allowed to upload files. You must be logged in as an administrator to run this tool.');
 }
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
-print_r($_POST);
+function fix_dir(string $file_or_dir) : string {
+    if (substr_compare($file_or_dir, 'WP_CONTENT_DIR' . '/', 0, 15) === 0) {
+        $file_or_dir = WP_CONTENT_DIR . substr($file_or_dir, 14);
+    } else if (substr_compare($file_or_dir, 'WP_PLUGIN_DIR' . '/', 0, 14) === 0) {
+        $file_or_dir = WP_PLUGIN_DIR . substr($file_or_dir, 13);
+    } else if (substr_compare($file_or_dir, 'ABSPATH' . '/', 0, 8) === 0) {
+        $file_or_dir = ABSPATH . substr($file_or_dir, 7);
+    } else if ($file_or_dir === '.') {
+        $file_or_dir = __DIR__;
+    } else if ($file_or_dir[0] !== '/') {
+        $file_or_dir = __DIR__ . "/{$file_or_dir}";
+    }
+    return $file_or_dir;
+}
 ?>
 <div style="border: 2px solid black;padding:8px;margin:8px;">
 <div>Upload Action</div>
@@ -25,11 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['mc-cmd_php'])) {
     } else if (!isset($_POST['mc-to-dir']) || (strlen($to = $_POST['mc-to-dir']) === 0)) {
         echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: To directory not specified</div>';
     } else {
-        if ($to[0] === '.') {
-            $to = __DIR__ . '/';
-        } else if ($to[0] !== '/') {
-            $to = __DIR__ . "/{$to}";
-        }
+        $to = fix_dir($to);
         if ($to[strlen($to) - 1] !== '/') {;
             $to .= '/';
         }
@@ -58,10 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['mc-cmd_php'])) {
 </form>
 <?php
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_POST['mc-file'])) {
-    $file_or_dir = $_POST['mc-file'];
-    if ($file_or_dir[0] !== '/') {
-        $file_or_dir = __DIR__ . "/{$file_or_dir}";
-    }
+    $file_or_dir = fix_dir($_POST['mc-file']);
     switch ($_POST['mc-op']) {
     case 'mkdir':
         if (mkdir($file_or_dir, 0755, true)) {
@@ -71,10 +77,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_P
         }
         break;
     case 'unlink':
-        if (unlink($file_or_dir)) {
-            echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") done.</div>";
+        if (!is_dir($file_or_dir)) {
+            if (unlink($file_or_dir)) {
+                echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") done.</div>";
+            } else {
+                echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") failed.</div>";
+            }
         } else {
-            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") failed.</div>";
+            if (rmdir($file_or_dir)) {
+                echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">rmdir(\"{$file_or_dir}\") done.</div>";
+            } else {
+                echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">rmdir(\"{$file_or_dir}\") failed.</div>";
+            }
         }
         break;
     case 'scandir':
