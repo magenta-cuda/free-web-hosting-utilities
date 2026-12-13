@@ -9,11 +9,11 @@ if (!current_user_can('upload_files')) {
 }
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
 function fix_dir(string $file_or_dir) : string {
-    if (substr_compare($file_or_dir, 'WP_CONTENT_DIR' . '/', 0, 15) === 0) {
+    if (substr_compare($file_or_dir, 'WP_CONTENT_DIR', 0, 14) === 0 && (strlen($file_or_dir) === 14 || $file_or_dir[14] === '/')) {
         $file_or_dir = WP_CONTENT_DIR . substr($file_or_dir, 14);
-    } else if (substr_compare($file_or_dir, 'WP_PLUGIN_DIR' . '/', 0, 14) === 0) {
+    } else if (substr_compare($file_or_dir, 'WP_PLUGIN_DIR', 0, 13) === 0 && (strlen($file_or_dir) === 13 || $file_or_dir[13] === '/')) {
         $file_or_dir = WP_PLUGIN_DIR . substr($file_or_dir, 13);
-    } else if (substr_compare($file_or_dir, 'ABSPATH' . '/', 0, 8) === 0) {
+    } else if (substr_compare($file_or_dir, 'ABSPATH', 0, 7) === 0 && (strlen($file_or_dir) === 7 || $file_or_dir[7] === '/')) {
         $file_or_dir = ABSPATH . substr($file_or_dir, 7);
     } else if ($file_or_dir === '.') {
         $file_or_dir = __DIR__;
@@ -23,7 +23,8 @@ function fix_dir(string $file_or_dir) : string {
     return $file_or_dir;
 }
 ?>
-<div style="border: 2px solid black;padding:8px;margin:8px;">
+<html><body>
+<div style="border:2px solid black;padding:8px;margin:8px;">
 <div>Upload Action</div>
 <form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
     <div><input type="text" name="mc-cmd" value="upload" style="display:none;"></div>
@@ -63,12 +64,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['mc-cmd_php'])) {
         <option value="scandir">List Files in Directory</option>
     </select></div>
     <div style="padding:4px 8px 0px 0px;">Directory or File on server: <input type="text" name="mc-file"></div>
-    <div style="padding:8px 0px 0px 0px;"><button type="submit">Do Action</div>
+    <div style="padding:8px 0px 0px 0px;"><button type="submit">Do Action</button></div>
 </form>
 <?php
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_POST['mc-file'])) {
     $file_or_dir = fix_dir($_POST['mc-file']);
     switch ($_POST['mc-op']) {
+    case 'none':
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">No action selected.</div>";
+        break;
     case 'mkdir':
         if (mkdir($file_or_dir, 0755, true)) {
             echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">mkdir(\"{$file_or_dir}\") done.</div>";
@@ -77,7 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_P
         }
         break;
     case 'unlink':
-        if (!is_dir($file_or_dir)) {
+        if (!file_exists($file_or_dir)) {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\"\"{$file_or_dir}\" does not exists.</div>";
+        } else if (!is_dir($file_or_dir)) {
             if (unlink($file_or_dir)) {
                 echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") done.</div>";
             } else {
@@ -92,10 +98,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_P
         }
         break;
     case 'scandir':
-        echo implode(', ', scandir($file_or_dir));
+        if (file_exists($file_or_dir) && is_dir($file_or_dir)) {
+            echo implode(', ', scandir($file_or_dir));
+        } else {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">\"{$file_or_dir}\" does not exists or is not a directory.</div>";
+        }
         break;
     }
 }
 ?>
 </div>
-
+</body></html>
