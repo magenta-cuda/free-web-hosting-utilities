@@ -69,7 +69,7 @@ if (file_exists($the_script)) {
         </button>
     </div>
 </form>
-<form action="/wp-content/wp-eval-cli2.php" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
     <div><input type="file" name="mc-cmd.php"><button type="submit">Browse to and Load Input from File on your Local Disk</button></div>
 </form>
 <?php

@@ -16,11 +16,12 @@ require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
     die('You are not allowed to upload files. You must be logged in as an administrator to run this tool.');
 }
+$my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
 ?>
 <html>
 <body>
 Edit the file 'mc-cmd.php' then Upload and Run it.
-<form action="/wp-content/wp-eval-cli.php" method="post" enctype="multipart/form-data" style="padding: 10px 0px 0px 0px;">
+<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 10px 0px 0px 0px;">
     <div><input type="file" name="mc-cmd.php"><button type="submit">Upload New Script from your Local Disk to the Server and Run It</button></div>
 </form>
 <?php
@@ -47,7 +48,7 @@ EOD;
 }
 if (file_exists($the_script)) {
 ?>
-    <form action="/wp-content/wp-eval-cli.php" method="post" enctype="application/x-www-form-urlencoded">
+    <form action="<?php echo $my_url; ?>" method="post" enctype="application/x-www-form-urlencoded">
         <textarea name="mc-cmd" cols=120 rows=24><?php echo file_get_contents(__DIR__ . "/mc-cmd.php"); ?></textarea>
         <div style="padding:8px 0px 0px 0px;"><button type="submit">Upload your Edits to the Server and Run the Script on the Server</button></div>
     </form>
