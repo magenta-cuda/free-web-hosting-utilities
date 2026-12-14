@@ -17,6 +17,8 @@ function fix_dir(string $file_or_dir) : string {
         $file_or_dir = ABSPATH . substr($file_or_dir, 7);
     } else if ($file_or_dir === '.') {
         $file_or_dir = __DIR__;
+    } else if ($file_or_dir[0] === '.' && $file_or_dir[1] === '/') {
+        $file_or_dir = __DIR__ . substr($file_or_dir, 1);
     } else if ($file_or_dir[0] !== '/') {
         $file_or_dir = __DIR__ . "/{$file_or_dir}";
     }
@@ -56,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['mc-cmd_php'])) {
 </div>
 <div style="border:2px solid black;padding:8px;margin:8px;">
 <div>Other Actions</div>
-<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 4px 0px 0px 0px;">
     <div>Action: <select name="mc-op">
         <option value="none">Please Select an Action</option>
         <option value="mkdir">Make Directory</option>
@@ -82,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mc-op']) && isset($_P
         break;
     case 'unlink':
         if (!file_exists($file_or_dir)) {
-            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\"\"{$file_or_dir}\" does not exists.</div>";
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">\"{$file_or_dir}\" does not exists.</div>";
         } else if (!is_dir($file_or_dir)) {
             if (unlink($file_or_dir)) {
                 echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">unlink(\"{$file_or_dir}\") done.</div>";
