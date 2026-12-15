@@ -1,12 +1,31 @@
 <?php
+
+# php get-hashes.php some-dir serialize
+# php get-hashes.php some-dir raw
+# php get-hashes.php some-dir search=some-string
+
 $hashes = [];
 $level = 0;
 $found = [];
 $is_http_request = array_key_exists('REQUEST_URI', $_SERVER);
 
+if (!function_exists('array_find')) {
+    /**
+     * @param array<mixed, mixed> $array
+     */
+    function array_find(array $array, callable $callback) : mixed {
+        foreach ($array as $k => $v) {
+            if (call_user_func($callback, $v, $k)) {
+                return $v;
+            }
+        }
+        return null;
+    }
+}
+
 $search = ($is_http_request && isset($_GET['search'])) ? $_GET['search']
-            : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 6) === 0;})))
-                ? substr($v, 6) : false);
+            : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;})))
+                ? substr($v, 7) : false);
 
 $limit = ($is_http_request && isset($_GET['level'])) ? intval($_GET['level'])
             : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;})))
@@ -34,9 +53,15 @@ function do_file(string $file) : void {
     global $search, $hashes, $found;
     if ($search) {
         if (strlen($file) > 4 && substr_compare($file, '.php', -4) === 0) {
-            if (strpos(file_get_contents($file), $search) !== false) {
-                $found[] = $file;
-            }
+            $offset = 0;
+            do {
+                if (($offset = strpos(($buffer = file_get_contents($file)), $search, $offset)) !== false) {
+                    if (($count = preg_match_all("#$#m", substr($buffer, 0, $offset))) !== false) {
+                        $found[] = "{$file}:{$count}";
+                    }
+                    $offset += strlen($search);
+                }
+            } while ($offset !== false);
         }
     } else {
         $hashes[$file] = hash_file('xxh3', $file);
@@ -54,14 +79,23 @@ if (($is_http_request && isset($_GET['raw'])) || (!$is_http_request && in_array(
 	print_r($hashes);
 	die();
 }
+if ($is_http_request) {
 ?>
 <html>
 <body>
 <pre>
 <?php
-print_r($found);
-print_r($hashes);
+}
+if ($search) {
+    echo "Searching for \"{$search}\" found =\n";
+    print_r($found);
+} else {
+    print_r($hashes);
+}
+if ($is_http_request) {
 ?>
 </pre>
 </body>
 </html>
+<?php
+}
