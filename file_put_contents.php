@@ -1,32 +1,89 @@
 <?php
 # This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
+# This script can also be used to test if the your web host allows you to upload files using '<input type="file">'.
 # But, its most useful feature is to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
 #
-
+?>
+<html><body>
+<?php
 require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
     die('You are not allowed to create files. You must be logged in as an administrator to run this tool.');
 }
-if (!array_key_exists('clr_err_log', $_GET) && (!array_key_exists('file', $_GET) || !array_key_exists('contents', $_GET))) {
+
+$my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
+$my_url = ($off = strpos($my_url, '?')) !== false ? substr($my_url, 0, $off) : $my_url;
+
+function fix_dir(string $file_or_dir) : string {
+    if (substr_compare($file_or_dir, 'WP_CONTENT_DIR', 0, 14) === 0 && (strlen($file_or_dir) === 14 || $file_or_dir[14] === '/')) {
+        $file_or_dir = WP_CONTENT_DIR . substr($file_or_dir, 14);
+    } else if (substr_compare($file_or_dir, 'WP_PLUGIN_DIR', 0, 13) === 0 && (strlen($file_or_dir) === 13 || $file_or_dir[13] === '/')) {
+        $file_or_dir = WP_PLUGIN_DIR . substr($file_or_dir, 13);
+    } else if (substr_compare($file_or_dir, 'ABSPATH', 0, 7) === 0 && (strlen($file_or_dir) === 7 || $file_or_dir[7] === '/')) {
+        $file_or_dir = ABSPATH . substr($file_or_dir, 7);
+    } else if ($file_or_dir === '.') {
+        $file_or_dir = __DIR__;
+    } else if ($file_or_dir[0] === '.' && $file_or_dir[1] === '/') {
+        $file_or_dir = __DIR__ . substr($file_or_dir, 1);
+    } else if ($file_or_dir[0] !== '/') {
+        $file_or_dir = __DIR__ . "/{$file_or_dir}";
+    }
+    return $file_or_dir;
+}
+
+$file = '';
+$result = ['operation' => 'no-op', 'return-value' => -1];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
+    if (strlen($tmp = $_FILES['upload']['tmp_name']) === 0) {
+        echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: No file selected</div>';
+    } else if (!isset($_POST['upload']) || (strlen($file = $_POST['upload']) === 0)) {
+        echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: To directory not specified</div>';
+    } else {
+        $file = fix_dir($file);
+        if ($file[strlen($file) - 1] !== '/') {;
+            $file .= '/';
+        }
+        if (!file_exists($file) || !is_dir($file)) {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: To directory \"{$file}\"does not exists</div>";
+        } else {
+            $file .= $_FILES['upload']['name'];
+            $result = ['operation' => 'rename', 'return-value' => rename($tmp, $file)];
+            echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">File uploaded to \"{$file}\"</div>";
+        }
+    }
+    goto do_html;
+}
+
+if (($parms_set = (count(array_intersect(($keys = array_keys($parms = array_merge($_GET, $_POST))), ['file', 'contents', 'clr_err_log'])) > 0))
+        && (!array_key_exists('clr_err_log', $_GET) && ((!array_key_exists('file', $_GET) && !array_key_exists('file', $_POST))
+            || (!array_key_exists('contents', $_GET) && !array_key_exists('contents', $_POST))))) {
     die('You must specify the "file" and "contents".');
 }
-if (array_key_exists('clr_err_log', $_GET)) {
-    $file = 'err-log.php';
-    $contents = '<?php die("Illegal access"); ?>' . "\n";
-} else {
-    $file = $_GET['file'];
-    $contents = $_GET['contents'];
+
+if ($parms_set) {
+    if (array_key_exists('clr_err_log', $_GET)) {
+        $file = 'err-log.php';
+        $contents = '<?php die("Illegal access"); ?>' . "\n";
+    } else {
+        if (strlen($file = $parms['file']) === 0) {
+            echo '<div style="color:red;font-size:16px;">No file specified</div>';
+        } else {
+            $file = __DIR__ . '/' . $file;
+        }
+        $contents = $parms['contents'];
+    }
 }
-$file = __DIR__ . '/' . $file;
-if (array_key_exists('fwrite', $_GET)) {
+
+if (strlen($file) === 0) {
+} else if (array_key_exists('fwrite', $_GET)) {
     # put_contents from WP_Filesystem_Direct
     function put_contents( $file, $contents, $mode = false ) {
       $fp = @fopen( $file, 'wb' );
 
       if ( ! $fp ) {
-        return false;
+        return ['operation' => 'fopen', 'return-value' => $fp];
       }
 
       mbstring_binary_safe_encoding();
@@ -40,30 +97,51 @@ if (array_key_exists('fwrite', $_GET)) {
       fclose( $fp );
 
       if ( $data_length !== $bytes_written ) {
-        return false;
+        return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
       }
 
       chmod( $file, $mode );
 
-      return true;
+      return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
     }
     $result = put_contents($file, $contents, 0644);
 } else {
-    $result = file_put_contents($file, $contents);
+    $result = ['operation' => 'file_put_contents', 'return-value' => file_put_contents($file, $contents)];
+}
+do_html:
+?>
+<div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
+    <h4>Test file_put_contents() / fopen(),fwrite(),fclose()</h4>
+    <form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
+    <textarea name="contents" cols=120 rows=8><?php echo $buffer; ?></textarea>
+    <div style="padding:8px 0px 0px 0px;">
+        File: <input type="text" name="file">
+        <button id="mc-submit" type="submit" style="display: none;"></button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?file_put_contents=1"; ?>';document.getElementById('mc-submit').click();">
+            Test file_put_contents()
+        </button>
+        <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?fwrite=1"; ?>';document.getElementById('mc-submit').click();">
+            Test fopen(), fwrite(), fclose()
+        </button>
+    </div>
+</form></div>
+<div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
+<h4>Test &lt;input type="file"&gt;</h4>
+<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+    <div>
+        Select File: <input type="file" name="upload">
+        Upload To Directory: <input type="text" name="upload">
+        <button type="submit">Upload</button>
+    </div>
+</form>
+</form></div>
+<?php
+if (strlen($file) > 0) {
+    echo '<pre>';
+    print_r($result);
+    echo "\nContents of file \"{$file}\" =\n";
+    echo htmlspecialchars(file_get_contents($file));
+    echo "\n</pre>";
 }
 ?>
-<html>
-<body>
-<pre>
-<?php
-echo (array_key_exists('fwrite', $_GET) ? '$wp_filesystem->put_contents(' : 'file_put_contents(') . "'{$file}', '"
-    . htmlspecialchars($contents) ."') = ";
-print_r($result);
-echo "\n";
-echo "file_get_contents('{$file}') = ";
-echo htmlspecialchars(file_get_contents($file));
-echo "\n";
-?>
-</pre>
-</body>
-</html>
+</body></html>
