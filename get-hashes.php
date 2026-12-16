@@ -1,13 +1,23 @@
 <?php
 
+# php get-hashes.php some-dir
 # php get-hashes.php some-dir serialize
-# php get-hashes.php some-dir raw
 # php get-hashes.php some-dir search=some-string
 
 $hashes = [];
 $level = 0;
 $found = [];
 $is_http_request = array_key_exists('REQUEST_URI', $_SERVER);
+
+if ($is_http_request) {
+    if (!isset($_GET['dir'])) {
+        die('Query parameter "dir" not found.');
+    }
+} else {
+    if ($argc === 1) {
+        die('Directory not specified.');
+    }
+}
 
 if (!function_exists('array_find')) {
     /**
@@ -75,10 +85,6 @@ if (($is_http_request && isset($_GET['serialize'])) || (!$is_http_request && in_
 	echo serialize($hashes);
 	die();
 }
-if (($is_http_request && isset($_GET['raw'])) || (!$is_http_request && in_array('raw', $argv))) {
-	print_r($hashes);
-	die();
-}
 if ($is_http_request) {
 ?>
 <html>
@@ -87,7 +93,11 @@ if ($is_http_request) {
 <?php
 }
 if ($search) {
-    echo "Searching for \"{$search}\" found =\n";
+    if ($is_http_request) {
+        echo 'Searching for "' . htmlspecialchars($search) . "\" found =\n";
+    } else {
+        echo "Searching for \"{$search}\" found =\n";
+    }
     print_r($found);
 } else {
     print_r($hashes);
