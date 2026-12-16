@@ -1,13 +1,26 @@
 <?php
 
+# get-hashes.php can also be used to search for 'some-string' in the PHP files (ends with .php) of directory 'some-dir'
+# if the directory is not absolute it is relative to the parent directory of get-hashes.php
+#
+# php get-hashes.php some-dir search=some-string
 # php get-hashes.php some-dir
 # php get-hashes.php some-dir serialize
-# php get-hashes.php some-dir search=some-string
+#
+# http://your.host.com/wp-content/get-hashes.php?dir=some-dir&search=some-string
+# http://your.host.com/wp-content/get-hashes.php?dir=some-dir
+# http://your.host.com/wp-content/get-hashes.php?dir=some-dir&serialize=1
+
+if ($is_http_request = array_key_exists('REQUEST_URI', $_SERVER)) {
+    require_once(__DIR__ . '/../wp-load.php');
+    if (!current_user_can('upload_files')) {
+        die('You are not allowed to read files. You must be logged in as an administrator to run this tool.');
+    }
+}
 
 $hashes = [];
 $level = 0;
 $found = [];
-$is_http_request = array_key_exists('REQUEST_URI', $_SERVER);
 
 if ($is_http_request) {
     if (!isset($_GET['dir'])) {
@@ -17,6 +30,10 @@ if ($is_http_request) {
     if ($argc === 1) {
         die('Directory not specified.');
     }
+}
+
+if (!file_exists($dir = __DIR__ . '/' . ($is_http_request ? $_GET['dir'] : $argv[1]))) {
+    die("\"{$dir}\" does not exists.");
 }
 
 if (!function_exists('array_find')) {
@@ -78,7 +95,7 @@ function do_file(string $file) : void {
     }
 }
 
-do_files(__DIR__ . '/' . ($is_http_request ? $_GET['dir'] : $argv[1]));
+do_files($dir);
 ksort($hashes);
 
 if (($is_http_request && isset($_GET['serialize'])) || (!$is_http_request && in_array('serialize', $argv))) {
