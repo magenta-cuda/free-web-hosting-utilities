@@ -10,7 +10,7 @@
 <?php
 require_once(__DIR__ . '/../wp-load.php');
 if (!current_user_can('upload_files')) {
-    die('You are not allowed to create files. You must be logged in as an administrator to run this tool.');
+    echo '<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
 }
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
 if (($parms_set = (count(array_intersect(($keys = array_keys($parms = array_merge($_GET, $_POST))), ['file', 'contents', 'clr_err_log'])) > 0))
         && (!array_key_exists('clr_err_log', $_GET) && ((!array_key_exists('file', $_GET) && !array_key_exists('file', $_POST))
             || (!array_key_exists('contents', $_GET) && !array_key_exists('contents', $_POST))))) {
-    die('You must specify the "file" and "contents".');
+    echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You must specify the "file" and "contents".</div>';
 }
 
 if ($parms_set) {
@@ -68,9 +68,9 @@ if ($parms_set) {
         $contents = '<?php die("Illegal access"); ?>' . "\n";
     } else {
         if (strlen($file = $parms['file']) === 0) {
-            echo '<div style="color:red;font-size:16px;">No file specified</div>';
+            echo '<div style="color:red;font-size:24px;font-weight:bold;">No file specified</div>';
         } else {
-            $file = __DIR__ . '/' . $file;
+            $file = fix_dir($file);
         }
         $contents = $parms['contents'];
     }
@@ -79,17 +79,17 @@ if ($parms_set) {
 if (strlen($file) === 0) {
 } else if (array_key_exists('fwrite', $_GET)) {
     # put_contents from WP_Filesystem_Direct
-    function put_contents( $file, $contents, $mode = false ) {
+    function put_contents(string $file, string $contents, mixed $mode = false) : array {
       $fp = @fopen( $file, 'wb' );
 
       if ( ! $fp ) {
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">fopen({$file}) failed.</div>";
         return ['operation' => 'fopen', 'return-value' => $fp];
       }
 
       mbstring_binary_safe_encoding();
 
       $data_length = strlen( $contents );
-
       $bytes_written = fwrite( $fp, $contents );
 
       reset_mbstring_encoding();
@@ -97,23 +97,27 @@ if (strlen($file) === 0) {
       fclose( $fp );
 
       if ( $data_length !== $bytes_written ) {
+        echo '<div style="color:red;font-size:24px;font-weight:bold;">fwrite() failed.</div>';
         return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
       }
 
       chmod( $file, $mode );
 
+      echo '<div style="color:green;font-size:24px;font-weight:bold;">fwrite() done.</div>';
       return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
     }
     $result = put_contents($file, $contents, 0644);
 } else {
     $result = ['operation' => 'file_put_contents', 'return-value' => file_put_contents($file, $contents)];
+    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">file_put_contents() '
+        . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
 }
 do_html:
 ?>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
     <h4>Test file_put_contents() / fopen(),fwrite(),fclose()</h4>
     <form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
-    <textarea name="contents" cols=120 rows=8><?php echo $buffer; ?></textarea>
+    <textarea name="contents" cols=120 rows=8></textarea>
     <div style="padding:8px 0px 0px 0px;">
         File: <input type="text" name="file">
         <button id="mc-submit" type="submit" style="display: none;"></button>
