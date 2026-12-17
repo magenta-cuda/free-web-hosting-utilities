@@ -4,14 +4,11 @@
 # But, its most useful feature is to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
-#
+
 ?>
 <html><body>
 <?php
 require_once(__DIR__ . '/../wp-load.php');
-if ($not_logged_in = !current_user_can('upload_files')) {
-    echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
-}
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
 $my_url = ($off = strpos($my_url, '?')) !== false ? substr($my_url, 0, $off) : $my_url;
@@ -20,7 +17,8 @@ $dir = isset($_POST['upload']) ? $_POST['upload'] : '';
 $post_file = isset($_POST['file']) ? $_POST['file'] : '';
 $content = isset($_POST['content']) ? $_POST['content'] : '';
 
-if ($not_logged_in) {
+if ($not_logged_in = !current_user_can('upload_files')) {
+    echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
     goto do_html;
 }
 
@@ -70,6 +68,13 @@ if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     goto do_html;
 }
 
+if (array_key_exists('exists', $_GET) && array_key_exists('name', $_POST)) {
+    $name = $_POST['name'];
+    $result = [];
+    array_push($result, ['operation' => 'class_exists', 'return-value' => class_exists($name), 'name' => $name],
+        ['operation' => 'function_exists', 'return-value' => function_exists($name), 'name' => $name]);
+    goto do_html;
+}
 if (($parms_set = (count(array_intersect(($keys = array_keys($parms = array_merge($_GET, $_POST))), ['file', 'contents', 'clr_err_log'])) > 0))
         && (!array_key_exists('clr_err_log', $_GET) && ((!array_key_exists('file', $_GET) && !array_key_exists('file', $_POST))
             || (!array_key_exists('contents', $_GET) && !array_key_exists('contents', $_POST))))) {
@@ -168,9 +173,25 @@ do_html:
 </div>
 <?php
 }
+?>
+<div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
+    <h4>Check if class or function exists</h4>
+    <form action="<?php echo $my_url; ?>?exists" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+        <div>
+            Name of Class or Function: <input type="text" name="name" value="ZipArchive" size=100>
+            <button type="submit">Check Existence</button>
+        </div>
+    </form>
+</div>
+<?php
 if (!$not_logged_in && (strlen($file) > 0 || $result['operation'] !== 'no-op')) {
     echo '<pre>';
-    print_r($result);
+    if (array_key_exists('operation', $result)) {
+        $result = [$result];
+    }
+    foreach ($result as $x) {
+        print_r($x);
+    }
     if (strlen($file) > 0) {
         echo "\nContents of file \"{$file}\" =\n";
         echo htmlspecialchars(file_get_contents($file));
