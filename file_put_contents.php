@@ -15,6 +15,14 @@ if ($not_logged_in = !current_user_can('upload_files')) {
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
 $my_url = ($off = strpos($my_url, '?')) !== false ? substr($my_url, 0, $off) : $my_url;
+$dir = $content = $file = $post_file = '';
+$dir = isset($_POST['upload']) ? $_POST['upload'] : '';
+$post_file = isset($_POST['file']) ? $_POST['file'] : '';
+$content = isset($_POST['content']) ? $_POST['content'] : '';
+
+if ($not_logged_in) {
+    goto do_html;
+}
 
 function fix_dir(string $file_or_dir) : string {
     if (substr_compare($file_or_dir, 'WP_CONTENT_DIR', 0, 14) === 0 && (strlen($file_or_dir) === 14 || $file_or_dir[14] === '/')) {
@@ -33,7 +41,6 @@ function fix_dir(string $file_or_dir) : string {
     return $file_or_dir;
 }
 
-$dir = $content = $file = $post_file = '';
 $result = ['operation' => 'no-op', 'return-value' => -1];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
     if (strlen($tmp = $_FILES['upload']['tmp_name']) === 0) {
@@ -54,6 +61,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
             echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">File uploaded to \"{$file}\"</div>";
         }
     }
+    goto do_html;
+}
+
+if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
+    $path = $_POST['path'];
+    $result = ['operation' => 'unlink', 'return-value' => unlink($path)];
     goto do_html;
 }
 
@@ -143,12 +156,25 @@ do_html:
         <div style="font-size:12px;padding-top:6px;">Free web hosting sites may restrict the types of files that can be uploaded. Try uploading a .zip file.</div>
     </form>
 </div>
+<?php if (strlen($file) > 0) { ?>
+<div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
+    <h4>Delete File</h4>
+    <form action="<?php echo $my_url; ?>?delete" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+        <div>
+            File: <input type="text" name="path" value="<?php echo $file; ?>" size=100>
+            <button type="submit">Delete</button>
+        </div>
+    </form>
+</div>
 <?php
-if (strlen($file) > 0) {
+}
+if (!$not_logged_in && (strlen($file) > 0 || $result['operation'] !== 'no-op')) {
     echo '<pre>';
     print_r($result);
-    echo "\nContents of file \"{$file}\" =\n";
-    echo htmlspecialchars(file_get_contents($file));
+    if (strlen($file) > 0) {
+        echo "\nContents of file \"{$file}\" =\n";
+        echo htmlspecialchars(file_get_contents($file));
+    }
     echo "\n</pre>";
 }
 ?>
