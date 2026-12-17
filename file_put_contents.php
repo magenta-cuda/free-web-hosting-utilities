@@ -1,7 +1,7 @@
 <?php
 # This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
 # This script can also be used to test if the your web host allows you to upload files using '<input type="file">'.
-# But, its most useful feature is to reset the psuedo error log file 'err-log.php'. See the README.md.
+# It can also be used to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
 
@@ -12,10 +12,12 @@ require_once(__DIR__ . '/../wp-load.php');
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
 $my_url = ($off = strpos($my_url, '?')) !== false ? substr($my_url, 0, $off) : $my_url;
-$dir = $content = $file = $post_file = '';
+$file = '';
 $dir = isset($_POST['upload']) ? $_POST['upload'] : '';
 $post_file = isset($_POST['file']) ? $_POST['file'] : '';
-$content = isset($_POST['content']) ? $_POST['content'] : '';
+$contents = isset($_POST['contents']) ? $_POST['contents'] : '';
+$path = isset($_POST['$path']) ? $_POST['$path'] : '';
+$name = isset($_POST['name']) ? $_POST['name'] : '';
 
 if ($not_logged_in = !current_user_can('upload_files')) {
     echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
@@ -63,8 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
 }
 
 if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
-    $path = $_POST['path'];
-    $result = ['operation' => 'unlink', 'return-value' => unlink($path)];
+    $path = fix_dir($_POST['path']);
+    $result = ['operation' => 'unlink', 'return-value' => unlink($path), 'file' => $path];
     goto do_html;
 }
 
@@ -161,30 +163,26 @@ do_html:
         <div style="font-size:12px;padding-top:6px;">Free web hosting sites may restrict the types of files that can be uploaded. Try uploading a .zip file.</div>
     </form>
 </div>
-<?php if (strlen($file) > 0) { ?>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
     <h4>Delete File</h4>
     <form action="<?php echo $my_url; ?>?delete" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
-            File: <input type="text" name="path" value="<?php echo $file; ?>" size=100>
+            File: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=100>
             <button type="submit">Delete</button>
         </div>
     </form>
 </div>
-<?php
-}
-?>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
     <h4>Check if class or function exists</h4>
     <form action="<?php echo $my_url; ?>?exists" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
-            Name of Class or Function: <input type="text" name="name" value="ZipArchive" size=100>
+            Name of Class or Function: <input type="text" name="name" value="<?php echo $name !== '' ? $name : 'ZipArchive'; ?>" size=100>
             <button type="submit">Check Existence</button>
         </div>
     </form>
 </div>
 <?php
-if (!$not_logged_in && (strlen($file) > 0 || $result['operation'] !== 'no-op')) {
+if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $result) || $result['operation'] !== 'no-op'))) {
     echo '<pre>';
     if (array_key_exists('operation', $result)) {
         $result = [$result];
