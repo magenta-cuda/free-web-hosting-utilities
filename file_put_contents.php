@@ -9,8 +9,8 @@
 <html><body>
 <?php
 require_once(__DIR__ . '/../wp-load.php');
-if (!current_user_can('upload_files')) {
-    echo '<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
+if ($not_logged_in = !current_user_can('upload_files')) {
+    echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
 }
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
@@ -33,13 +33,14 @@ function fix_dir(string $file_or_dir) : string {
     return $file_or_dir;
 }
 
-$file = '';
+$dir = $content = $file = $post_file = '';
 $result = ['operation' => 'no-op', 'return-value' => -1];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
     if (strlen($tmp = $_FILES['upload']['tmp_name']) === 0) {
         echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: No file selected</div>';
-    } else if (!isset($_POST['upload']) || (strlen($file = $_POST['upload']) === 0)) {
+    } else if (!isset($_POST['upload']) || (strlen($file = $dir = $_POST['upload']) === 0)) {
         echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: To directory not specified</div>';
+    } else if ($not_logged_in) {
     } else {
         $file = fix_dir($file);
         if ($file[strlen($file) - 1] !== '/') {;
@@ -70,13 +71,13 @@ if ($parms_set) {
         if (strlen($file = $parms['file']) === 0) {
             echo '<div style="color:red;font-size:24px;font-weight:bold;">No file specified</div>';
         } else {
-            $file = fix_dir($file);
+            $file = fix_dir($post_file = $file);
         }
         $contents = $parms['contents'];
     }
 }
 
-if (strlen($file) === 0) {
+if (strlen($file) === 0 || $not_logged_in) {
 } else if (array_key_exists('fwrite', $_GET)) {
     # put_contents from WP_Filesystem_Direct
     function put_contents(string $file, string $contents, mixed $mode = false) : array {
@@ -117,28 +118,31 @@ do_html:
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
     <h4>Test file_put_contents() / fopen(),fwrite(),fclose()</h4>
     <form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
-    <textarea name="contents" cols=120 rows=8></textarea>
-    <div style="padding:8px 0px 0px 0px;">
-        File: <input type="text" name="file">
-        <button id="mc-submit" type="submit" style="display: none;"></button>
-        <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?file_put_contents=1"; ?>';document.getElementById('mc-submit').click();">
-            Test file_put_contents()
-        </button>
-        <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?fwrite=1"; ?>';document.getElementById('mc-submit').click();">
-            Test fopen(), fwrite(), fclose()
-        </button>
-    </div>
-</form></div>
+        <textarea name="contents" cols=120 rows=8><?php echo $contents; ?></textarea>
+        <div style="padding:8px 0px 0px 0px;">
+            File: <input type="text" name="file" value="<?php echo $post_file; ?>">
+            <button id="mc-submit" type="submit" style="display: none;"></button>
+            <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?file_put_contents=1"; ?>';document.getElementById('mc-submit').click();">
+                Test file_put_contents()
+            </button>
+            <button onclick="document.getElementById('mc-form').action='<?php echo "{$my_url}?fwrite=1"; ?>';document.getElementById('mc-submit').click();">
+                Test fopen(), fwrite(), fclose()
+            </button>
+        </div>
+        <div style="font-size:12px;padding-top:6px;">WP_CONTENT_DIR, WP_PLUGIN_DIR and ABSPATH will be replaced by their corresponding paths without the trailing slash. Relative paths are relative to the __DIR__ of this file.</div>
+    </form>
+</div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
-<h4>Test &lt;input type="file"&gt;</h4>
-<form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
-    <div>
-        Select File: <input type="file" name="upload">
-        Upload To Directory: <input type="text" name="upload">
-        <button type="submit">Upload</button>
-    </div>
-</form>
-</form></div>
+    <h4>Test &lt;input type="file"&gt;</h4>
+    <form action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+        <div>
+            Select File: <input type="file" name="upload">
+            Upload To Directory: <input type="text" name="upload" value="<?php echo $dir; ?>">
+            <button type="submit">Upload</button>
+        </div>
+        <div style="font-size:12px;padding-top:6px;">Free web hosting sites may restrict the types of files that can be uploaded. Try uploading a .zip file.</div>
+    </form>
+</div>
 <?php
 if (strlen($file) > 0) {
     echo '<pre>';
