@@ -1,6 +1,8 @@
 <?php
 # This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
 # This script can also be used to test if the your web host allows you to upload files using '<input type="file">'.
+# You can delete the test files you created (or any other files).
+# You can check for the existence of functions or classes'.
 # It can also be used to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
@@ -66,7 +68,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
 
 if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
-    $result = ['operation' => 'unlink', 'return-value' => unlink($path), 'file' => $path];
+    try {
+        $result = ['operation' => 'unlink', 'return-value' => @unlink($path), 'file' => $path];
+    } catch (Exception $e) {
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+    }
+    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">unlink() '
+        . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
     goto do_html;
 }
 
@@ -187,9 +195,11 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     if (array_key_exists('operation', $result)) {
         $result = [$result];
     }
+    ob_start();
     foreach ($result as $x) {
         print_r($x);
     }
+    echo str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean());
     if (strlen($file) > 0) {
         echo "\nContents of file \"{$file}\" =\n";
         echo htmlspecialchars(file_get_contents($file));
