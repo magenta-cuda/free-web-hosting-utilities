@@ -66,6 +66,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
     goto do_html;
 }
 
+if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
+    $path = fix_dir($_POST['path']);
+    try {
+        $result = ['operation' => 'file_get_contents', 'return-value' => @file_get_contents($path), 'file' => $path];
+    } catch (Exception $e) {
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+    }
+    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+            . "file_get_contents(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    goto do_html;
+}
+
 if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
@@ -73,8 +85,8 @@ if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     } catch (Exception $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
-    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">unlink() '
-        . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+            . "unlink(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
     goto do_html;
 }
 
@@ -172,11 +184,17 @@ do_html:
     </form>
 </div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
-    <h4>Delete File</h4>
-    <form action="<?php echo $my_url; ?>?delete" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+    <h4>Test Delete/Read File</h4>
+    <form id="mc-form-read" action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
             File: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=100>
-            <button type="submit">Delete</button>
+            <button id="mc-submit-read" type="submit" style="display: none;"></button>
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?delete=1"; ?>';document.getElementById('mc-submit-read').click();">
+                Delete
+            </button>
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?read=1"; ?>';document.getElementById('mc-submit-read').click();">
+                Read
+            </button>
         </div>
     </form>
 </div>
@@ -201,8 +219,16 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     }
     echo str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean());
     if (strlen($file) > 0) {
-        echo "\nContents of file \"{$file}\" =\n";
-        echo htmlspecialchars(file_get_contents($file));
+        if (file_exists($file)) {
+            echo "\nContents of file \"{$file}\" =\n";
+            if (($buffer = file_get_contents($file)) !== false) {
+                echo htmlspecialchars($buffer);
+            } else {
+                echo "file_get_contents() failed.\n";
+            }
+        } else {
+            echo "\"{$file}\" does not exists.\n";
+        }
     }
     echo "\n</pre>";
 }
