@@ -2,7 +2,8 @@
 # This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
 # This script can also be used to test if the your web host allows you to upload files using '<input type="file">'.
 # You can delete the test files you created (or any other files).
-# You can check for the existence of functions or classes'.
+# You can check for the existence of functions or classes.
+# You can get the value of a configuration option.
 # It can also be used to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
@@ -20,6 +21,7 @@ $post_file = isset($_POST['file']) ? $_POST['file'] : '';
 $contents = isset($_POST['contents']) ? $_POST['contents'] : '';
 $path = isset($_POST['$path']) ? $_POST['$path'] : '';
 $name = isset($_POST['name']) ? $_POST['name'] : '';
+$option = isset($_POST['option']) ? $_POST['option'] : '';
 
 if ($not_logged_in = !current_user_can('upload_files')) {
     echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
@@ -97,6 +99,13 @@ if (array_key_exists('exists', $_GET) && array_key_exists('name', $_POST)) {
         ['operation' => 'function_exists', 'return-value' => function_exists($name), 'name' => $name]);
     goto do_html;
 }
+
+if (array_key_exists('ini_get', $_GET) && array_key_exists('option', $_POST)) {
+    $option = $_POST['option'];
+    $result = ['operation' => 'ini_get', 'return-value' => ini_get($option), 'option' => $option];
+    goto do_html;
+}
+
 if (($parms_set = (count(array_intersect(($keys = array_keys($parms = array_merge($_GET, $_POST))), ['file', 'contents', 'clr_err_log'])) > 0))
         && (!array_key_exists('clr_err_log', $_GET) && ((!array_key_exists('file', $_GET) && !array_key_exists('file', $_POST))
             || (!array_key_exists('contents', $_GET) && !array_key_exists('contents', $_POST))))) {
@@ -125,7 +134,7 @@ if (strlen($file) === 0 || $not_logged_in) {
 
       if ( ! $fp ) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">fopen({$file}) failed.</div>";
-        return ['operation' => 'fopen', 'return-value' => $fp];
+        return ['operation' => 'fopen', 'return-value' => $fp, 'file' => $file];
       }
 
       mbstring_binary_safe_encoding();
@@ -139,17 +148,17 @@ if (strlen($file) === 0 || $not_logged_in) {
 
       if ( $data_length !== $bytes_written ) {
         echo '<div style="color:red;font-size:24px;font-weight:bold;">fwrite() failed.</div>';
-        return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
+        return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length, 'file' => $file];
       }
 
       chmod( $file, $mode );
 
       echo '<div style="color:green;font-size:24px;font-weight:bold;">fwrite() done.</div>';
-      return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length];
+      return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length, 'file' => $file];
     }
     $result = put_contents($file, $contents, 0644);
 } else {
-    $result = ['operation' => 'file_put_contents', 'return-value' => file_put_contents($file, $contents)];
+    $result = ['operation' => 'file_put_contents', 'return-value' => file_put_contents($file, $contents), 'file' => $file];
     echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">file_put_contents() '
         . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
 }
@@ -158,7 +167,7 @@ do_html:
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
     <h4>Test file_put_contents() / fopen(),fwrite(),fclose()</h4>
     <form id="mc-form" action="place-holder" method="post" enctype="application/x-www-form-urlencoded">
-        <textarea name="contents" cols=120 rows=8><?php echo $contents; ?></textarea>
+        <textarea name="contents" cols=120 rows=8><?php echo ($contents !== '' ? $contents : 'Enter contents here'); ?></textarea>
         <div style="padding:8px 0px 0px 0px;">
             File: <input type="text" name="file" value="<?php echo $post_file; ?>">
             <button id="mc-submit" type="submit" style="display: none;"></button>
@@ -204,6 +213,15 @@ do_html:
         <div>
             Name of Class or Function: <input type="text" name="name" value="<?php echo $name !== '' ? $name : 'ZipArchive'; ?>" size=100>
             <button type="submit">Check Existence</button>
+        </div>
+    </form>
+</div>
+<div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
+    <h4>Get the value of a configuration option</h4>
+    <form action="<?php echo $my_url; ?>?ini_get" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
+        <div>
+            Configuration option: <input type="text" name="option" value="<?php echo $option !== '' ? $option : 'error_log'; ?>" size=100>
+            <button type="submit">Get Configuration Option</button>
         </div>
     </form>
 </div>
