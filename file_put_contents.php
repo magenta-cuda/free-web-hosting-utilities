@@ -114,7 +114,7 @@ if (($parms_set = (count(array_intersect(($keys = array_keys($parms = array_merg
 
 if ($parms_set) {
     if (array_key_exists('clr_err_log', $_GET)) {
-        $file = 'err-log.php';
+        $file = WP_CONTENT_DIR . '/err-log.php';
         $contents = '<?php die("Illegal access"); ?>' . "\n";
     } else {
         if (strlen($file = $parms['file']) === 0) {
@@ -235,7 +235,7 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     foreach ($result as $x) {
         print_r($x);
     }
-    echo str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean());
+    echo htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean()));
     if (strlen($file) > 0) {
         if (file_exists($file)) {
             echo "\nContents of file \"{$file}\" =\n";
