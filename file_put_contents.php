@@ -72,7 +72,7 @@ if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
         $result = ['operation' => 'file_get_contents', 'return-value' => @file_get_contents($path), 'file' => $path];
-    } catch (Exception $e) {
+    } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
     echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
@@ -80,11 +80,28 @@ if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
     goto do_html;
 }
 
+if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
+    $zipfile = $path = fix_dir($_POST['path']);
+    try {
+        $result = [];
+        array_push($result, ['operation' => 'new ZipArchive', 'return-value' => ($zip = new ZipArchive)]);
+        array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => $zip->open($zipfile), 'zipfile' => $zipfile]);
+        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => $zip->getFromIndex(0), 'zipfile' => $zipfile, 'index' => 0]);
+        $zip->close();
+    } catch (Error $e) {
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+    }
+    $last_result = $result[count($result) - 1];
+    echo '<div style="color:' . ($last_result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+            . $last_result['operation'] . ($last_result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    goto do_html;
+}
+
 if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
         $result = ['operation' => 'unlink', 'return-value' => @unlink($path), 'file' => $path];
-    } catch (Exception $e) {
+    } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
     echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
@@ -193,7 +210,10 @@ do_html:
     </form>
 </div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
-    <h4>Test Delete/Read File</h4>
+<?php /*
+    <h4>Test Delete / Read / Unzip File</h4>
+*/ ?>
+    <h4>Test Delete / Read</h4>
     <form id="mc-form-read" action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
             File: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=100>
@@ -204,6 +224,11 @@ do_html:
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?read=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Read
             </button>
+<?php /*
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1"; ?>';document.getElementById('mc-submit-read').click();">
+                Get First Entry of Zip File
+            </button>
+*/ ?>
         </div>
     </form>
 </div>
@@ -235,12 +260,12 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     foreach ($result as $x) {
         print_r($x);
     }
-    echo htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean()));
+    echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean())));
     if (strlen($file) > 0) {
         if (file_exists($file)) {
             echo "\nContents of file \"{$file}\" =\n";
             if (($buffer = file_get_contents($file)) !== false) {
-                echo htmlspecialchars($buffer);
+                echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars($buffer));
             } else {
                 echo "file_get_contents() failed.\n";
             }
