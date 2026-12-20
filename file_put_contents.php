@@ -84,16 +84,18 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
     $zipfile = $path = fix_dir($_POST['path']);
     try {
         $result = [];
-        array_push($result, ['operation' => 'new ZipArchive', 'return-value' => ($zip = new ZipArchive)]);
+        array_push($result, ['operation' => 'new ZipArchive', 'return-value' => is_object($zip = new ZipArchive) ? get_class($zip) : $zip]);
         array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => $zip->open($zipfile), 'zipfile' => $zipfile]);
-        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => $zip->getFromIndex(0), 'zipfile' => $zipfile, 'index' => 0]);
+        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => $zip->getFromIndex(1), 'zipfile' => $zipfile, 'index' => 1]);
         $zip->close();
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
     $last_result = $result[count($result) - 1];
-    echo '<div style="color:' . ($last_result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
-            . $last_result['operation'] . ($last_result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    $success = ($last_result['operation'] === 'ZipArchive::open' && $last_result['return-value'] === true)
+                       || ($last_result['operation'] === 'ZipArchive::getFromIndex' && $last_result['return-value'] !== false);
+    echo '<div style="color:' . ($success ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+            . $last_result['operation'] . ($success ? ' done' : ' failed') . '.</div>';
     goto do_html;
 }
 
@@ -210,10 +212,7 @@ do_html:
     </form>
 </div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
-<?php /*
     <h4>Test Delete / Read / Unzip File</h4>
-*/ ?>
-    <h4>Test Delete / Read</h4>
     <form id="mc-form-read" action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
             File: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=100>
@@ -224,11 +223,9 @@ do_html:
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?read=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Read
             </button>
-<?php /*
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Get First Entry of Zip File
             </button>
-*/ ?>
         </div>
     </form>
 </div>
@@ -260,12 +257,15 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     foreach ($result as $x) {
         print_r($x);
     }
-    echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean())));
+#   echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean())));
+    $regex = '/[\x00-\x09]|[\x0B-\x1F]|[\x7F-\xFF]/';
+    echo preg_replace($regex, '.', htmlspecialchars(str_replace(["Array\n", "(\n", ")\n"], ['', '', "\n"], ob_get_clean())));
     if (strlen($file) > 0) {
         if (file_exists($file)) {
             echo "\nContents of file \"{$file}\" =\n";
             if (($buffer = file_get_contents($file)) !== false) {
-                echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars($buffer));
+#               echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars($buffer));
+                echo preg_replace($regex, '.', htmlspecialchars($buffer));
             } else {
                 echo "file_get_contents() failed.\n";
             }
