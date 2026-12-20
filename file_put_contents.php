@@ -1,9 +1,11 @@
 <?php
 # This script can be used to test if the your web host allows you to create files using file_put_contents() or using fopen() and fwrite().
 # This script can also be used to test if the your web host allows you to upload files using '<input type="file">'.
-# You can delete the test files you created (or any other files).
+# You can read or delete the test files you created (or any other files).
+# You can test if unzip is possible by reading the first entry in a ZIP file.
 # You can check for the existence of functions or classes.
 # You can get the value of a configuration option.
+# Input is truncated after MAX_RET_LEN bytes and unprintable characters except linefeeds are replaced by periods '.'.
 # It can also be used to reset the psuedo error log file 'err-log.php'. See the README.md.
 #
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
@@ -11,6 +13,7 @@
 ?>
 <html><body>
 <?php
+define('MAX_RET_LEN', 8192);
 require_once(__DIR__ . '/../wp-load.php');
 
 $my_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['SERVER_NAME'] . $_SERVER['REQUEST_URI'];
@@ -22,6 +25,7 @@ $contents = isset($_POST['contents']) ? $_POST['contents'] : '';
 $path = isset($_POST['$path']) ? $_POST['$path'] : '';
 $name = isset($_POST['name']) ? $_POST['name'] : '';
 $option = isset($_POST['option']) ? $_POST['option'] : '';
+$max_ret_len = isset($_COOKIE['max_ret_len']) ? $_COOKIE['max_ret_len'] : MAX_RET_LEN;
 
 if ($not_logged_in = !current_user_can('upload_files')) {
     echo '<div style="color:red;font-size:24px;font-weight:bold;">ERROR: You are not allowed to create files. You must be logged in as an administrator to run this tool.</div>';
@@ -71,7 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
 if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
-        $result = ['operation' => 'file_get_contents', 'return-value' => @file_get_contents($path), 'file' => $path];
+        $result = ['operation' => 'file_get_contents', 'return-value' => ($ret = @file_get_contents($path, false, null, 0, $max_ret_len)),
+                   'return-length' => (is_string($ret) ? strlen($ret) : false), 'file' => $path, 'length' => $max_ret_len];
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
@@ -84,9 +89,11 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
     $zipfile = $path = fix_dir($_POST['path']);
     try {
         $result = [];
-        array_push($result, ['operation' => 'new ZipArchive', 'return-value' => is_object($zip = new ZipArchive) ? get_class($zip) : $zip]);
+        array_push($result, ['operation' => 'new ZipArchive', 'return-value' => (is_object($zip = new ZipArchive) ? get_class($zip) : $zip)]);
         array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => $zip->open($zipfile), 'zipfile' => $zipfile]);
-        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => $zip->getFromIndex(1), 'zipfile' => $zipfile, 'index' => 1]);
+        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(1, $max_ret_len)),
+                             'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
+                             'len' => $max_ret_len]);
         $zip->close();
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
@@ -263,9 +270,9 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
     if (strlen($file) > 0) {
         if (file_exists($file)) {
             echo "\nContents of file \"{$file}\" =\n";
-            if (($buffer = file_get_contents($file)) !== false) {
+            if (($buffer = @file_get_contents($file, false, null, 0, $max_ret_len)) !== false) {
 #               echo preg_replace('/[^\x20-\x7E]/', '.', htmlspecialchars($buffer));
-                echo preg_replace($regex, '.', htmlspecialchars($buffer));
+                echo preg_replace($regex, '.', htmlspecialchars($buffer)) . (strlen($buffer) === $max_ret_len ? ' ...' : '');
             } else {
                 echo "file_get_contents() failed.\n";
             }
