@@ -120,6 +120,14 @@ if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
 
 if (array_key_exists('exists', $_GET) && array_key_exists('name', $_POST)) {
     $name = $_POST['name'];
+    if ($name === 'all-functions') {
+        $result = ['operation' => 'get_defined_functions', 'return-value' => get_defined_functions()];
+        goto do_html;
+    }
+    if ($name === 'all-classes') {
+        $result = ['operation' => 'get_declared_classes', 'return-value' => get_declared_classes()];
+        goto do_html;
+    }
     $result = [];
     array_push($result, ['operation' => 'class_exists', 'return-value' => class_exists($name), 'name' => $name],
         ['operation' => 'function_exists', 'return-value' => function_exists($name), 'name' => $name]);
@@ -243,6 +251,7 @@ do_html:
             Name of Class or Function: <input type="text" name="name" value="<?php echo $name !== '' ? $name : 'ZipArchive'; ?>" size=100>
             <button type="submit">Check Existence</button>
         </div>
+        <div style="font-size:12px;padding-top:6px;">Specifing name as 'all-functions' returns the output of get_defined_functions(). Specifying name as 'all-classes' returns the output of get_declared_classes().</div>
     </form>
 </div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
