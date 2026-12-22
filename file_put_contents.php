@@ -136,6 +136,14 @@ if (array_key_exists('exists', $_GET) && array_key_exists('name', $_POST)) {
 
 if (array_key_exists('ini_get', $_GET) && array_key_exists('option', $_POST)) {
     $option = $_POST['option'];
+    if ($option === 'all') {
+        try {
+            $result = ['operation' => 'ini_get_all', 'return-value' => ini_get_all()];
+        } catch (Error $e) {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+        }
+        goto do_html;
+    }
     $result = ['operation' => 'ini_get', 'return-value' => ini_get($option), 'option' => $option];
     goto do_html;
 }
@@ -261,6 +269,7 @@ do_html:
             Configuration option: <input type="text" name="option" value="<?php echo $option !== '' ? $option : 'error_log'; ?>" size=100>
             <button type="submit">Get Configuration Option</button>
         </div>
+        <div style="font-size:12px;padding-top:6px;">Specifing option as 'all' returns the output of ini_get_all().</div>
     </form>
 </div>
 <?php
