@@ -18,24 +18,7 @@ if ($is_http_request = array_key_exists('REQUEST_URI', $_SERVER)) {
     }
 }
 
-$hashes = [];
-$level = 0;
-$found = [];
-
-if ($is_http_request) {
-    if (!isset($_GET['dir'])) {
-        die('Query parameter "dir" not found.');
-    }
-} else {
-    if ($argc === 1) {
-        die('Directory not specified.');
-    }
-}
-
-if (!file_exists($dir = __DIR__ . '/' . ($is_http_request ? $_GET['dir'] : $argv[1]))) {
-    die("\"{$dir}\" does not exists.");
-}
-
+# array_find() does not exists for PHP < 8.4.0
 if (!function_exists('array_find')) {
     /**
      * @param array<mixed, mixed> $array
@@ -50,6 +33,33 @@ if (!function_exists('array_find')) {
     }
 }
 
+$hashes = [];
+$level = 0;
+$found = [];
+
+$dir = '';
+$excludes = [];
+if ($is_http_request) {
+    if (!isset($_GET['dir'])) {
+        die('Query parameter "dir" not found.');
+    }
+    $dir = $_GET['dir'];
+    if (isset($_GET['excludes'])) {
+        $excludes = explode(',', $_GET['excludes']);
+    }
+} else {
+    if ($argc === 1) {
+        die('Directory not specified.');
+    }
+    $dir = $argv[1];
+    $excludes = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'excludes=', 0, 9) === 0;}))
+            ? explode(',', substr($v, 9)) : [];
+}
+$dir = ($dir[0] !== '/') ? __DIR__ . "/{$dir}" : $dir;
+if (!file_exists($dir) || !is_dir($dir)) {
+    die("\"{$dir}\" does not exists.");
+}
+
 $search = ($is_http_request && isset($_GET['search'])) ? $_GET['search']
             : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;})))
                 ? substr($v, 7) : false);
@@ -59,7 +69,10 @@ $limit = ($is_http_request && isset($_GET['level'])) ? intval($_GET['level'])
                 ? intval(substr($v, 6)) : 8);
 
 function do_files(string $dir) : void {
-    global $level, $limit;
+    global $level, $limit, $excludes;
+    if (in_array(basename($dir), $excludes)) {
+        return;
+    }
     if (!is_dir($dir)) {
         do_file($dir);
         return;
@@ -99,8 +112,8 @@ do_files($dir);
 ksort($hashes);
 
 if (($is_http_request && isset($_GET['serialize'])) || (!$is_http_request && in_array('serialize', $argv))) {
-	echo serialize($hashes);
-	die();
+  	echo serialize($hashes);
+  	die();
 }
 if ($is_http_request) {
 ?>
