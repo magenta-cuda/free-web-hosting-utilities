@@ -5,10 +5,12 @@
 #
 # php get-hashes.php some-dir search=some-string
 # php get-hashes.php some-dir
+# php get-hashes.php some-dir excludes=xxx,yyy
 # php get-hashes.php some-dir serialize
 #
 # http://your.host.com/wp-content/get-hashes.php?dir=some-dir&search=some-string
 # http://your.host.com/wp-content/get-hashes.php?dir=some-dir
+# http://your.host.com/wp-content/get-hashes.php?dir=some-dir&excludes=xxx,yyy
 # http://your.host.com/wp-content/get-hashes.php?dir=some-dir&serialize=1
 
 if ($is_http_request = array_key_exists('REQUEST_URI', $_SERVER)) {
@@ -39,14 +41,16 @@ $found = [];
 
 $dir = '';
 $excludes = [];
+$search = false;
+$limit = 8;
 if ($is_http_request) {
     if (!isset($_GET['dir'])) {
         die('Query parameter "dir" not found.');
     }
     $dir = $_GET['dir'];
-    if (isset($_GET['excludes'])) {
-        $excludes = explode(',', $_GET['excludes']);
-    }
+    $excludes = (isset($_GET['excludes'])) ? explode(',', $_GET['excludes']) : [];
+    $search = (isset($_GET['search'])) ? $_GET['search'] : false;
+    $limit = (isset($_GET['level'])) ? intval($_GET['level']) : 8;
 } else {
     if ($argc === 1) {
         die('Directory not specified.');
@@ -54,19 +58,15 @@ if ($is_http_request) {
     $dir = $argv[1];
     $excludes = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'excludes=', 0, 9) === 0;}))
             ? explode(',', substr($v, 9)) : [];
+    $search = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;}))
+            ? substr($v, 7) : false;
+    $limit = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;}))
+            ? intval(substr($v, 6)) : 8;
 }
 $dir = ($dir[0] !== '/') ? __DIR__ . "/{$dir}" : $dir;
 if (!file_exists($dir) || !is_dir($dir)) {
     die("\"{$dir}\" does not exists.");
 }
-
-$search = ($is_http_request && isset($_GET['search'])) ? $_GET['search']
-            : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;})))
-                ? substr($v, 7) : false);
-
-$limit = ($is_http_request && isset($_GET['level'])) ? intval($_GET['level'])
-            : ((!$is_http_request && ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;})))
-                ? intval(substr($v, 6)) : 8);
 
 function do_files(string $dir) : void {
     global $level, $limit, $excludes;
@@ -77,9 +77,10 @@ function do_files(string $dir) : void {
         do_file($dir);
         return;
     }
-    if (++$level > $limit) {
+    if ($level ===  $limit) {
         return;
     }
+    ++$level;
     foreach (scandir($dir) as $file) {
         if ($file === '.' || $file === '..') {
             continue;
