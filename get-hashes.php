@@ -56,11 +56,11 @@ if ($is_http_request) {
         die('Directory not specified.');
     }
     $dir = $argv[1];
-    $excludes = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'excludes=', 0, 9) === 0;}))
+    $excludes = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'excludes=', 0, 9) === 0;})) !== null)
             ? explode(',', substr($v, 9)) : [];
-    $search = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;}))
+    $search = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;})) !== null)
             ? substr($v, 7) : false;
-    $limit = ($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;}))
+    $limit = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;})) !== null)
             ? intval(substr($v, 6)) : 8;
 }
 $dir = ($dir[0] !== '/') ? __DIR__ . "/{$dir}" : $dir;
@@ -70,7 +70,7 @@ if (!file_exists($dir) || !is_dir($dir)) {
 
 function do_files(string $dir) : void {
     global $level, $limit, $excludes;
-    if (in_array(basename($dir), $excludes)) {
+    if (array_find($excludes, function(string $v, $k) use($dir) {return strpos($dir, $v) !== false;}) !== null) {
         return;
     }
     if (!is_dir($dir)) {
