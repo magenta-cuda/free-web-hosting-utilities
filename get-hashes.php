@@ -6,6 +6,7 @@
 # php get-hashes.php some-dir search=some-string
 # php get-hashes.php some-dir
 # php get-hashes.php some-dir excludes=xxx,yyy
+# php get-hashes.php some-dir includes=xxx,yyy
 # php get-hashes.php some-dir serialize
 #
 # http://your.host.com/wp-content/get-hashes.php?dir=some-dir&search=some-string
@@ -41,6 +42,7 @@ $found = [];
 
 $dir = '';
 $excludes = [];
+$includes = [];
 $search = false;
 $limit = 8;
 if ($is_http_request) {
@@ -49,6 +51,7 @@ if ($is_http_request) {
     }
     $dir = $_GET['dir'];
     $excludes = (isset($_GET['excludes'])) ? explode(',', $_GET['excludes']) : [];
+    $includes = (isset($_GET['includes'])) ? explode(',', $_GET['includes']) : [];
     $search = (isset($_GET['search'])) ? $_GET['search'] : false;
     $limit = (isset($_GET['level'])) ? intval($_GET['level']) : 8;
 } else {
@@ -57,6 +60,8 @@ if ($is_http_request) {
     }
     $dir = $argv[1];
     $excludes = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'excludes=', 0, 9) === 0;})) !== null)
+            ? explode(',', substr($v, 9)) : [];
+    $includes = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'includes=', 0, 9) === 0;})) !== null)
             ? explode(',', substr($v, 9)) : [];
     $search = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'search=', 0, 7) === 0;})) !== null)
             ? substr($v, 7) : false;
@@ -91,7 +96,10 @@ function do_files(string $dir) : void {
 }
 
 function do_file(string $file) : void {
-    global $search, $hashes, $found;
+    global $includes, $search, $hashes, $found;
+    if (count($includes) > 0 && array_find($includes, function(string $v, $k) use($file) {return strpos($file, $v) !== false;}) === null) {
+        return;
+    }
     if ($search) {
         if (strlen($file) > 4 && substr_compare($file, '.php', -4) === 0) {
             $offset = 0;
