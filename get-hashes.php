@@ -45,6 +45,7 @@ $excludes = [];
 $includes = [];
 $search = false;
 $limit = 8;
+$serialize = false;
 if ($is_http_request) {
     if (!isset($_GET['dir'])) {
         die('Query parameter "dir" not found.');
@@ -54,6 +55,7 @@ if ($is_http_request) {
     $includes = (isset($_GET['includes'])) ? explode(',', $_GET['includes']) : [];
     $search = (isset($_GET['search'])) ? $_GET['search'] : false;
     $limit = (isset($_GET['level'])) ? intval($_GET['level']) : 8;
+    $serialize = isset($_GET['serialize']);
 } else {
     if ($argc === 1) {
         die('Directory not specified.');
@@ -67,6 +69,7 @@ if ($is_http_request) {
             ? substr($v, 7) : false;
     $limit = (($v = array_find($argv, function(string $v, $k) {return substr_compare($v, 'level=', 0, 6) === 0;})) !== null)
             ? intval(substr($v, 6)) : 8;
+    $serialize = in_array('serialize', $argv);
 }
 $dir = ($dir[0] !== '/') ? __DIR__ . "/{$dir}" : $dir;
 if (!file_exists($dir) || !is_dir($dir)) {
@@ -120,7 +123,7 @@ function do_file(string $file) : void {
 do_files($dir);
 ksort($hashes);
 
-if (($is_http_request && isset($_GET['serialize'])) || (!$is_http_request && in_array('serialize', $argv))) {
+if ($serialize) {
   	echo serialize($hashes);
   	die();
 }
