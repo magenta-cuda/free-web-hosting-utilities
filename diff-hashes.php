@@ -1,0 +1,73 @@
+#!/usr/bin/env -S php -d xdebug.start_with_request=yes
+<?php
+# array_find() does not exists for PHP < 8.4.0
+if (!function_exists('array_find')) {
+    /**
+     * @param array<mixed, mixed> $array
+     */
+    function array_find(array $array, callable $callback) : mixed {
+        foreach ($array as $k => $v) {
+            if (call_user_func($callback, $v, $k)) {
+                return $v;
+            }
+        }
+        return null;
+    }
+}
+
+if (substr_compare($argv[1],'marker=', 0, 7) === 0) {
+    $marker = substr($argv[1], 7);
+    $base_data = $argv[2];
+    $work_data = $argv[3];
+} else {
+    $base_data = $argv[1];
+    $base_dir = $argv[2];
+    $work_data = $argv[3];
+    $work_dir = $argv[4];
+} 
+echo __DIR__ . "/{$base_data}\n";
+echo __DIR__ . "/{$work_data}\n";
+$base = unserialize(file_get_contents(__DIR__ . "/{$base_data}"));
+$work = unserialize(file_get_contents(__DIR__ . "/{$work_data}"));
+# print_r($base);
+if ($marker) {
+    foreach (['base', 'work'] as $y) {
+        $z = "{$y}_off";
+        $$z = array_find(array_keys($$y), function ($v, $k) use ($marker) { return strpos($v, $marker) !== false; });
+        $x = "{$y}_dirs";
+        $$x = array_reverse(explode('/', trim(substr($$z, 0, strpos($$z, $marker)), '/')));
+    }
+    for ($i = 0, $l = min(count($base_dirs), count($work_dirs)); $i < $l; $i++) {
+        if ($base_dirs[$i] !== $work_dirs[$i]) {
+            break;
+        }
+    }
+    foreach (['base', 'work'] as $x) {
+        $w = "{$x}_dirs";
+        $y = "{$x}_prefix";
+        $z = "{$x}_off";
+        $$y = '/' . implode('/', array_slice(array_reverse($$w), 0, count($$w) - $i)) . '/';
+        $$z = strlen($$y);
+    }
+} else {
+    echo array_keys($base)[0] . "\n";
+    echo array_keys($work)[0] . "\n";
+    $base_off = strpos(array_keys($base)[0], $base_dir) + strlen($base_dir);
+    $work_off = strpos(array_keys($work)[0], $work_dir) + strlen($work_dir);
+    $work_prefix = substr(array_keys($work)[0], 0, $work_off);
+}
+echo "{$work_prefix}\n";
+foreach ($base as $path => $hash) {
+    $file = substr($path, $base_off);
+    echo "{$file} => {$hash}\n";
+    echo "base: {$path} => {$base[$path]}\n";
+    $work_file = "{$work_prefix}{$file}";
+    echo "work: {$work_file} => ";
+    if (!isset($work[$work_file])) {
+        echo "does not exists\n";
+    } else if ($work[$work_file] !== $hash) {
+        echo "is different\n";
+    } else {
+        echo "{$work[$work_file]}\n";
+    }
+}
