@@ -48,6 +48,7 @@ if ($marker) {
         $z = "{$x}_off";
         $$y = '/' . implode('/', array_slice(array_reverse($$w), 0, count($$w) - $i)) . '/';
         $$z = strlen($$y);
+        echo "{$y} = {$$y}\n";
     }
 } else {
     echo array_keys($base)[0] . "\n";
@@ -55,19 +56,25 @@ if ($marker) {
     $base_off = strpos(array_keys($base)[0], $base_dir) + strlen($base_dir);
     $work_off = strpos(array_keys($work)[0], $work_dir) + strlen($work_dir);
     $work_prefix = substr(array_keys($work)[0], 0, $work_off);
+    echo "work_prefix = {$work_prefix}\n";
 }
-echo "{$work_prefix}\n";
 foreach ($base as $path => $hash) {
     $file = substr($path, $base_off);
-    echo "{$file} => {$hash}\n";
-    echo "base: {$path} => {$base[$path]}\n";
+    echo "    base: {$path} => {$base[$path]}\n";
     $work_file = "{$work_prefix}{$file}";
-    echo "work: {$work_file} => ";
+    echo "    work: {$work_file} => ";
     if (!isset($work[$work_file])) {
         echo "does not exists\n";
+        $code = '#DNE';
+        $status = "work file does not exists";
     } else if ($work[$work_file] !== $hash) {
-        echo "is different\n";
+        echo "{$work[$work_file]}\n";
+        $code = '#DIF';
+        $status = "work file is different";
     } else {
         echo "{$work[$work_file]}\n";
+        $code = ' IDN';
+        $status = "work file is identical";
     }
+    echo "{$code}: {$file} => {$status}\n";
 }
