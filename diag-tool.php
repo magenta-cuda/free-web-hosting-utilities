@@ -49,6 +49,21 @@ function fix_dir(string $file_or_dir) : string {
     return $file_or_dir;
 }
 
+function rm_files(string $dir) : mixed {
+    if (!is_dir($dir)) {
+        return ['operation' => 'unlink', 'return-value' => @unlink($dir), 'file' => $dir];
+    }
+    foreach (scandir($dir) as $file) {
+        if ($file === '.' || $file === '..') {
+            continue;
+        }
+        if (($ret = rm_files($dir . '/' . $file))['return-value'] !== true) {
+            return $ret;
+        }
+    }
+    return ['operation' => 'rmdir', 'return-value' => @rmdir($dir), 'directory' => $dir];
+}
+
 $result = ['operation' => 'no-op', 'return-value' => -1];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
     if (strlen($tmp = $_FILES['upload']['tmp_name']) === 0) {
@@ -109,12 +124,12 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
 if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
-        $result = ['operation' => 'unlink', 'return-value' => @unlink($path), 'file' => $path];
+        $result = rm_files($path);
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
     echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
-            . "unlink(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+            . "{$result['operation']}(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
     goto do_html;
 }
 
