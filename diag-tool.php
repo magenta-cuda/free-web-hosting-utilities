@@ -89,14 +89,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
 
 if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
-    try {
-        $result = ['operation' => 'file_get_contents', 'return-value' => ($ret = @file_get_contents($path, false, null, 0, $max_ret_len)),
-                   'return-length' => (is_string($ret) ? strlen($ret) : false), 'file' => $path, 'length' => $max_ret_len];
-    } catch (Error $e) {
-        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+    if (!is_dir($path)) {
+        try {
+            $result = ['operation' => 'file_get_contents', 'return-value' => ($ret = @file_get_contents($path, false, null, 0, $max_ret_len)),
+                       'return-length' => (is_string($ret) ? strlen($ret) : false), 'file' => $path, 'length' => $max_ret_len];
+        } catch (Error $e) {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+        }
+        echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+                . "file_get_contents(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    } else {
+        try {
+            $result = ['operation' => 'scandir', 'return-value' => (($ret = @scandir($path)) !== false ? print_r($ret, true) : false),
+                       'directory' => $path];
+        } catch (Error $e) {
+            echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+        }
+        echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+                . "scandir(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
     }
-    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
-            . "file_get_contents(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
     goto do_html;
 }
 
