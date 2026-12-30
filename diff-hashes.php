@@ -1,5 +1,19 @@
 #!/usr/bin/env -S php -d xdebug.start_with_request=yes
 <?php
+#
+# diff-hashes.php unserializes and compares the output of two runs of get-hashes.php
+#
+#     php get-hashes.php some-dir1 serialize > some-dir1.hash
+#     php get-hashes.php some-dir2 serialize > some-dir2.hash
+#     php diff-hashes.php marker=mark-file some-dir1.hash some-dir2.hash | egrep 'IDN|DIF|DNE'
+#     php diff-hashes.php marker=mark-file some-dir1.hash some-dir2.hash | egrep '^#'
+#
+# Where the mark-file is a file that uniquely exists in both some-dir1 and some-dir2.
+# The mark-file is used to determine the root directory in some-dir1 and some-dir2.
+# The root directory in some-dir1 is called the base directory and the root directory in some-dir2 is called the work directory.
+# IDN means the hashes are equal, DIF means the hashes are different, DNE means the corresponding work file does not exists.
+# New work files are not reported. You can get these by running diff-hashes.php again with the hash files switched.
+#
 # array_find() does not exists for PHP < 8.4.0
 if (!function_exists('array_find')) {
     /**
@@ -19,12 +33,14 @@ if (substr_compare($argv[1],'marker=', 0, 7) === 0) {
     $marker = substr($argv[1], 7);
     $base_data = $argv[2];
     $work_data = $argv[3];
-} else {
+} else if ($argc === 5) {
     $base_data = $argv[1];
     $base_dir = $argv[2];
     $work_data = $argv[3];
     $work_dir = $argv[4];
-} 
+} else {
+    die('Invalid arguments');
+}
 echo __DIR__ . "/{$base_data}\n";
 echo __DIR__ . "/{$work_data}\n";
 $base = unserialize(file_get_contents(__DIR__ . "/{$base_data}"));
