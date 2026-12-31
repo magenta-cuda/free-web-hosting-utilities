@@ -11,6 +11,7 @@
 #        https://your.web.site/wp-content/file_put_contents.php?clr_err_log=1
 
 ?>
+<!DOCTYPE html>
 <html><body>
 <?php
 define('MAX_RET_LEN', 8192);
@@ -87,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
     goto do_html;
 }
 
+$base64 = false;
 if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     if (!is_dir($path)) {
@@ -98,6 +100,9 @@ if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
         }
         echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
                 . "file_get_contents(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+        if (array_key_exists('download', $_GET) && $ret !== false) {
+            $base64 = base64_encode($ret);
+        }
     } else {
         try {
             $result = ['operation' => 'scandir', 'return-value' => (($ret = @scandir($path)) !== false ? print_r($ret, true) : false),
@@ -282,7 +287,9 @@ do_html:
     <h4>Test Delete / Read / MkDir / Unzip File or Directory</h4>
     <form id="mc-form-read" action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
-            File or Directory: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=80>
+            File or Directory: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=120>
+        </div>
+        <div style="margin-top:8px;padding-left:9em;">
             <button id="mc-submit-read" type="submit" style="display: none;"></button>
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?delete=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Delete
@@ -300,6 +307,10 @@ do_html:
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1&extractto=1"; ?>';
                              document.getElementById('mc-submit-read').click();">
                 Extract Zip File
+            </button>
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?read=1&download=1"; ?>';
+                             document.getElementById('mc-submit-read').click();">
+                Download
             </button>
         </div>
     </form>
@@ -326,6 +337,16 @@ do_html:
 </div>
 <?php
 if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $result) || $result['operation'] !== 'no-op'))) {
+    if ($base64 !== false) {
+        $download = basename(fix_dir($_POST['path']));
+        echo <<<EOT
+            <div style="padding-top:10px; padding-left:20px;">
+                <a href="data:text;base64,{$base64}" download="{$download}">
+                    <button style="background-color:lime; font-size:20px; padding:8px 16px;">Download {$download}</button>
+                </a>
+            </div>
+EOT;
+    }
     echo '<pre>';
     if (array_key_exists('operation', $result)) {
         $result = [$result];
