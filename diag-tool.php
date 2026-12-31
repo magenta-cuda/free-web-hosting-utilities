@@ -117,16 +117,22 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
         $result = [];
         array_push($result, ['operation' => 'new ZipArchive', 'return-value' => (is_object($zip = new ZipArchive) ? get_class($zip) : $zip)]);
         array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => $zip->open($zipfile), 'zipfile' => $zipfile]);
-        array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(1, $max_ret_len)),
-                             'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
-                             'len' => $max_ret_len]);
+        if (array_key_exists('getfromindex', $_GET)) {
+            array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(1, $max_ret_len)),
+                                 'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
+                                 'len' => $max_ret_len]);
+        } else if (array_key_exists('extractto', $_GET)) {
+            array_push($result, ['operation' => 'ZipArchive::extractTo', 'return-value' => $zip->extractTo($pathto = dirname($zipfile)),
+                                 'zipfile' => $zipfile, 'pathto' => $pathto]);
+        }
         $zip->close();
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
     $last_result = $result[count($result) - 1];
     $success = ($last_result['operation'] === 'ZipArchive::open' && $last_result['return-value'] === true)
-                       || ($last_result['operation'] === 'ZipArchive::getFromIndex' && $last_result['return-value'] !== false);
+                       || ($last_result['operation'] === 'ZipArchive::getFromIndex' && $last_result['return-value'] !== false)
+                       || ($last_result['operation'] === 'ZipArchive::extractTo' && $last_result['return-value'] === true);
     echo '<div style="color:' . ($success ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
             . $last_result['operation'] . ($success ? ' done' : ' failed') . '.</div>';
     goto do_html;
@@ -287,8 +293,13 @@ do_html:
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?mkdir=1"; ?>';document.getElementById('mc-submit-read').click();">
                 MkDir
             </button>
-            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1"; ?>';document.getElementById('mc-submit-read').click();">
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1&getfromindex=1"; ?>';
+                             document.getElementById('mc-submit-read').click();">
                 Get First Entry of Zip File
+            </button>
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1&extractto=1"; ?>';
+                             document.getElementById('mc-submit-read').click();">
+                Extract Zip File
             </button>
         </div>
     </form>
