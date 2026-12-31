@@ -144,6 +144,18 @@ if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
     goto do_html;
 }
 
+if (array_key_exists('mkdir', $_GET) && array_key_exists('path', $_POST)) {
+    $path = fix_dir($_POST['path']);
+    try {
+        $result =['operation' => 'mkdir', 'return-value' => @mkdir($path, 0766, true), 'directory' => $path];
+    } catch (Error $e) {
+        echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
+    }
+    echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
+            . "{$result['operation']}(\"{$path}\") " . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
+    goto do_html;
+}
+
 if (array_key_exists('exists', $_GET) && array_key_exists('name', $_POST)) {
     $name = $_POST['name'];
     if ($name === 'all-functions') {
@@ -261,16 +273,19 @@ do_html:
     </form>
 </div>
 <div style="border:2px solid black;padding:8px 24px 8px;margin:8px;">
-    <h4>Test Delete / Read / Unzip File</h4>
+    <h4>Test Delete / Read / MkDir / Unzip File or Directory</h4>
     <form id="mc-form-read" action="<?php echo $my_url; ?>" method="post" enctype="multipart/form-data" style="padding: 0px 0px 0px 0px;">
         <div>
-            File: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=100>
+            File or Directory: <input type="text" name="path" value="<?php echo $file !== '' ? $file : $path; ?>" size=80>
             <button id="mc-submit-read" type="submit" style="display: none;"></button>
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?delete=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Delete
             </button>
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?read=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Read
+            </button>
+            <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?mkdir=1"; ?>';document.getElementById('mc-submit-read').click();">
+                MkDir
             </button>
             <button onclick="document.getElementById('mc-form-read').action='<?php echo "{$my_url}?unzip=1"; ?>';document.getElementById('mc-submit-read').click();">
                 Get First Entry of Zip File
