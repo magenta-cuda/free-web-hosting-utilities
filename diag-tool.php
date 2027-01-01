@@ -14,6 +14,8 @@
 <!DOCTYPE html>
 <html><body>
 <?php
+define('FILE_PERM', 0644);
+define('DIR_PERM', 0755);
 define('MAX_RET_LEN', 8192);
 require_once(__DIR__ . '/../wp-load.php');
 
@@ -82,6 +84,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['upload'])) {
         } else {
             $file .= $_FILES['upload']['name'];
             $result = ['operation' => 'rename', 'return-value' => rename($tmp, $file)];
+            if ($result['return-value']) {
+                chmod($file, FILE_PERM);
+            }
             echo "<div style=\"color:green;font-size:24px;font-weight:bold;\">File uploaded to \"{$file}\"</div>";
         }
     }
@@ -127,8 +132,10 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
                                  'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
                                  'len' => $max_ret_len]);
         } else if (array_key_exists('extractto', $_GET)) {
+            $mask = umask(~(DIR_PERM|FILE_PERM));
             array_push($result, ['operation' => 'ZipArchive::extractTo', 'return-value' => $zip->extractTo($pathto = dirname($zipfile)),
                                  'zipfile' => $zipfile, 'pathto' => $pathto]);
+            umask($mask);
         }
         $zip->close();
     } catch (Error $e) {
@@ -158,7 +165,7 @@ if (array_key_exists('delete', $_GET) && array_key_exists('path', $_POST)) {
 if (array_key_exists('mkdir', $_GET) && array_key_exists('path', $_POST)) {
     $path = fix_dir($_POST['path']);
     try {
-        $result =['operation' => 'mkdir', 'return-value' => @mkdir($path, 0766, true), 'directory' => $path];
+        $result =['operation' => 'mkdir', 'return-value' => @mkdir($path, DIR_PERM, true), 'directory' => $path];
     } catch (Error $e) {
         echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
     }
@@ -220,7 +227,7 @@ if ($parms_set) {
 if (strlen($file) === 0 || $not_logged_in) {
 } else if (array_key_exists('fwrite', $_GET)) {
     # put_contents from WP_Filesystem_Direct
-    function put_contents(string $file, string $contents, mixed $mode = false) : array {
+    function put_contents(string $file, string $contents, mixed $mode = FILE_PERM) : array {
       $fp = @fopen( $file, 'wb' );
 
       if ( ! $fp ) {
@@ -247,9 +254,12 @@ if (strlen($file) === 0 || $not_logged_in) {
       echo '<div style="color:green;font-size:24px;font-weight:bold;">fwrite() done.</div>';
       return ['operation' => 'fwrite', 'return-value' => $bytes_written, 'data_length' => $data_length, 'file' => $file];
     }
-    $result = put_contents($file, $contents, 0644);
+    $result = put_contents($file, $contents, FILE_PERM);
 } else {
     $result = ['operation' => 'file_put_contents', 'return-value' => file_put_contents($file, $contents), 'file' => $file];
+    if ($result['return-value'] !== false) {
+        chmod($file, FILE_PERM);
+    }
     echo '<div style="color:' . ($result['return-value'] !== false ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">file_put_contents() '
         . ($result['return-value'] !== false ? 'done' : 'failed') . '.</div>';
 }
