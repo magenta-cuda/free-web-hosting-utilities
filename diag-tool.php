@@ -132,19 +132,30 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
     try {
         $result = [];
         array_push($result, ['operation' => 'new ZipArchive', 'return-value' => (is_object($zip = new ZipArchive) ? get_class($zip) : $zip)]);
-        array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => $zip->open($zipfile), 'zipfile' => $zipfile]);
-        if (array_key_exists('getfromindex', $_GET)) {
-            array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(1, $max_ret_len)),
-                                 'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
+        array_push($result, ['operation' => 'ZipArchive::open', 'return-value' => ($ret = $zip->open($zipfile)), 'zipfile' => $zipfile]);
+        if (array_key_exists('getfromindex', $_GET) && $ret === true) {
+            array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(0, $max_ret_len)),
+                                 'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 0,
                                  'len' => $max_ret_len]);
-            $last = count($result) - 1;
-            if (strpos($ret, "\n") !== false) {
-                $result[$last]['return-value'] = "\n{$ret}";
+            while (true) {
+                if ($ret === false) {
+                    break;
+                }
+                if (!is_string($ret) || strlen($ret) === 0) {
+                    array_push($result, ['operation' => 'ZipArchive::statIndex', 'return-value' => "\n" . print_r($zip->statIndex(0), true),
+                                         'index' => 0]);
+                    break;
+                }
+                $last = count($result) - 1;
+                if (strpos($ret, "\n") !== false) {
+                    $result[$last]['return-value'] = "\n{$ret}";
+                }
+                if (strlen($ret) === $max_ret_len) {
+                    $result[$last]['return-value'] .= ' ...';
+                }
+                break;
             }
-            if (strlen($ret) === $max_ret_len) {
-                $result[$last]['return-value'] .= ' ...';
-            }
-        } else if (array_key_exists('extractto', $_GET)) {
+        } else if (array_key_exists('extractto', $_GET) && $ret === true) {
             $mask = umask(~(DIR_PERM|FILE_PERM));
             array_push($result, ['operation' => 'ZipArchive::extractTo', 'return-value' => $zip->extractTo($pathto = dirname($zipfile)),
                                  'zipfile' => $zipfile, 'pathto' => $pathto]);
@@ -157,6 +168,7 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
     $last_result = $result[count($result) - 1];
     $success = ($last_result['operation'] === 'ZipArchive::open' && $last_result['return-value'] === true)
                        || ($last_result['operation'] === 'ZipArchive::getFromIndex' && $last_result['return-value'] !== false)
+                       || ($last_result['operation'] === 'ZipArchive::statIndex' && $last_result['return-value'] !== false)
                        || ($last_result['operation'] === 'ZipArchive::extractTo' && $last_result['return-value'] === true);
     echo '<div style="color:' . ($success ? 'green' : 'red') . ';font-size:24px;font-weight:bold;">'
             . $last_result['operation'] . ($success ? ' done' : ' failed') . '.</div>';
