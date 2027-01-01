@@ -100,6 +100,12 @@ if (array_key_exists('read', $_GET) && array_key_exists('path', $_POST)) {
         try {
             $result = ['operation' => 'file_get_contents', 'return-value' => ($ret = @file_get_contents($path, false, null, 0, $max_ret_len)),
                        'return-length' => (is_string($ret) ? strlen($ret) : false), 'file' => $path, 'length' => $max_ret_len];
+            if (strpos($ret, "\n") !== false) {
+                $result['return-value'] = "\n{$ret}";
+            }
+            if (strlen($ret) === $max_ret_len) {
+                $result['return-value'] .= ' ...';
+            }
         } catch (Error $e) {
             echo "<div style=\"color:red;font-size:24px;font-weight:bold;\">ERROR: " . $e->getMessage() . "</div>";
         }
@@ -131,6 +137,13 @@ if (array_key_exists('unzip', $_GET) && array_key_exists('path', $_POST)) {
             array_push($result, ['operation' => 'ZipArchive::getFromIndex', 'return-value' => ($ret = $zip->getFromIndex(1, $max_ret_len)),
                                  'return-length' => (is_string($ret) ? strlen($ret) : false), 'zipfile' => $zipfile, 'index' => 1,
                                  'len' => $max_ret_len]);
+            $last = count($result) - 1;
+            if (strpos($ret, "\n") !== false) {
+                $result[$last]['return-value'] = "\n{$ret}";
+            }
+            if (strlen($ret) === $max_ret_len) {
+                $result[$last]['return-value'] .= ' ...';
+            }
         } else if (array_key_exists('extractto', $_GET)) {
             $mask = umask(~(DIR_PERM|FILE_PERM));
             array_push($result, ['operation' => 'ZipArchive::extractTo', 'return-value' => $zip->extractTo($pathto = dirname($zipfile)),
@@ -352,7 +365,7 @@ if (!$not_logged_in && (strlen($file) > 0 || (!array_key_exists('operation', $re
         echo <<<EOT
             <div style="padding-top:10px; padding-left:20px;">
                 <a href="data:text;base64,{$base64}" download="{$download}">
-                    <button style="background-color:lime; font-size:20px; padding:8px 16px;">Download {$download}</button>
+                    <button style="background-color:lime; font-size:16px; padding:4px 8px;">Download {$download}</button>
                 </a>
             </div>
 EOT;
